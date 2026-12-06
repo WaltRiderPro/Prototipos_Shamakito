@@ -8,6 +8,7 @@ const SHAMAKITO_PRODUCTS = [
         ratingLabel: "4",
         reviewsCount: 42,
         age: "2–4 años",
+        edad: ["1–3 años", "3–6 años"],
         dimensions: "30 × 18 × 16 cm",
         material: "Madera certificada y pinturas al agua",
         badge: null,
@@ -28,6 +29,7 @@ const SHAMAKITO_PRODUCTS = [
         ratingLabel: "4.9",
         reviewsCount: 28,
         age: "2–4 años",
+        edad: ["0–1 año", "1–3 años"],
         dimensions: "22 × 12 × 14 cm",
         material: "Madera certificada y ruedas de haya natural",
         badge: null,
@@ -49,6 +51,7 @@ const SHAMAKITO_PRODUCTS = [
         ratingLabel: "4.4",
         reviewsCount: 19,
         age: "2–4 años",
+        edad: ["1–3 años", "3–6 años", "6+ años"],
         dimensions: "34 × 24 × 8 cm",
         material: "Madera certificada con tintes botánicos no tóxicos",
         badge: null,
@@ -69,6 +72,7 @@ const SHAMAKITO_PRODUCTS = [
         ratingLabel: "4.1",
         reviewsCount: 15,
         age: "0–2 años",
+        edad: ["0–1 año", "1–3 años"],
         dimensions: "14 × 7 × 7 cm",
         material: "Madera natural sin barniz y acabado sedoso",
         badge: "OFERTA",
@@ -89,6 +93,7 @@ const SHAMAKITO_PRODUCTS = [
         ratingLabel: "4.7",
         reviewsCount: 31,
         age: "0–2 años",
+        edad: ["0–1 año", "1–3 años"],
         dimensions: "16 × 16 × 24 cm",
         material: "Madera certificada con eje basculante de seguridad",
         badge: null,
@@ -109,6 +114,7 @@ const SHAMAKITO_PRODUCTS = [
         ratingLabel: "5.0",
         reviewsCount: 24,
         age: "2–4 años",
+        edad: ["3–6 años", "6+ años"],
         dimensions: "28 × 28 × 3 cm",
         material: "Madera contrachapada de abedul y pinturas al agua",
         badge: "NUEVO",
@@ -129,6 +135,7 @@ const SHAMAKITO_PRODUCTS = [
         ratingLabel: "4.3",
         reviewsCount: 17,
         age: "2–4 años",
+        edad: ["1–3 años", "3–6 años"],
         dimensions: "32 × 22 × 4 cm",
         material: "Madera certificada con bordes redondeados",
         badge: null,
@@ -149,6 +156,7 @@ const SHAMAKITO_PRODUCTS = [
         ratingLabel: "4.8",
         reviewsCount: 22,
         age: "2–4 años",
+        edad: ["1–3 años", "3–6 años"],
         dimensions: "34 × 32 × 52 cm",
         material: "Madera maciza certificada con acabado ecológico",
         badge: null,
@@ -169,6 +177,7 @@ const SHAMAKITO_PRODUCTS = [
         ratingLabel: "4.6",
         reviewsCount: 14,
         age: "4–6 años",
+        edad: ["3–6 años", "6+ años"],
         dimensions: "65 × 50 × 48 cm",
         material: "Madera maciza certificada de alta resistencia",
         badge: null,
@@ -209,6 +218,7 @@ const PRIVATE_PAGES = [
     "configuracion.html",
     "checkout.html",
     "pedido-confirmado.html",
+    "bienvenida.html",
 ];
 
 const ALLOWED_REDIRECT_PAGES = [
@@ -258,7 +268,9 @@ function formatMemberSince(isoString) {
     try {
         const date = new Date(isoString);
         if (Number.isNaN(date.getTime())) return "Miembro de Shamakito";
-        const month = date.toLocaleDateString("es-PE", { month: "long" });
+        const month = date
+            .toLocaleDateString("es-PE", { month: "long" })
+            .toLowerCase();
         const year = date.getFullYear();
         return `Miembro desde ${month} de ${year}`;
     } catch (e) {
@@ -339,6 +351,28 @@ function getSession() {
     }
 }
 
+function mergeVisitorFavoritesToUser(userId) {
+    try {
+        const raw = localStorage.getItem(FAVS_STORAGE_KEY);
+        if (!raw) return;
+        const visitorFavs = JSON.parse(raw);
+        if (Array.isArray(visitorFavs) && visitorFavs.length > 0) {
+            const users = getUsers();
+            const idx = users.findIndex((u) => u && u.id === userId);
+            if (idx >= 0) {
+                const currentFavs = Array.isArray(users[idx].favoritos)
+                    ? users[idx].favoritos
+                    : [];
+                users[idx].favoritos = Array.from(
+                    new Set([...currentFavs, ...visitorFavs]),
+                );
+                saveUsers(users);
+            }
+        }
+        localStorage.removeItem(FAVS_STORAGE_KEY);
+    } catch (e) {}
+}
+
 function setSession(user, recordar = true) {
     const sessionData = {
         userId: user.id,
@@ -357,6 +391,7 @@ function setSession(user, recordar = true) {
             sessionStorage.setItem(SESSION_STORAGE_KEY, serialized);
         }
     } catch (e) {}
+    mergeVisitorFavoritesToUser(user.id);
     return sessionData;
 }
 
@@ -437,7 +472,7 @@ function requireAuth() {
         return true;
     }
 
-    if (page === "login.html" && isLoggedIn()) {
+    if ((page === "login.html" || page === "registro.html") && isLoggedIn()) {
         document.documentElement.style.visibility = "hidden";
         if (document.body) {
             document.body.classList.add("auth-guard-pending");
@@ -633,13 +668,26 @@ function getEstimatedDeliveryText(order) {
     return `Entre ${minDate} y ${maxDate} (${isLima ? "Lima: 1–2 días hábiles" : "Provincias: 3–5 días hábiles"})`;
 }
 
-function renderEmptyStateMarkup({ icon = "orders", title, text, ctaLabel, ctaHref }) {
+function renderEmptyStateMarkup({
+    icon = "orders",
+    title,
+    text,
+    ctaLabel,
+    ctaHref,
+    ctaId,
+}) {
+    let actionMarkup = "";
+    if (ctaLabel && ctaId) {
+        actionMarkup = `<button type="button" id="${ctaId}" class="btn btn-cta">${ctaLabel}</button>`;
+    } else if (ctaLabel && ctaHref) {
+        actionMarkup = `<a href="${ctaHref}" class="btn btn-cta">${ctaLabel}</a>`;
+    }
     return `
         <div class="shk-empty-state">
             <div class="shk-empty-icon-circle">${getSvgIcon(icon, 26)}</div>
             <h3>${title}</h3>
             <p>${text}</p>
-            ${ctaLabel && ctaHref ? `<a href="${ctaHref}" class="btn btn-cta">${ctaLabel}</a>` : ""}
+            ${actionMarkup}
         </div>
     `;
 }
@@ -787,27 +835,99 @@ function setCoupon(code) {
     } catch (e) {}
 }
 
+function hasUserCompletedAnyOrder(user) {
+    if (!user || !user.id) return false;
+    return getOrders().some((o) => o && o.userId === user.id);
+}
+
+function evaluateCoupon(subtotal, code, user) {
+    const normalized = String(code || "").trim().toUpperCase();
+    if (normalized === "SHAMAKITO10") {
+        return {
+            valid: true,
+            code: "SHAMAKITO10",
+            rate: 0.1,
+            amount: subtotal * 0.1,
+            message: "Cupón SHAMAKITO10 aplicado (10% dcto.)",
+        };
+    }
+    if (normalized === "BIENVENIDA15") {
+        if (!user) {
+            return {
+                valid: false,
+                code: "",
+                rate: 0,
+                amount: 0,
+                message:
+                    "Inicia sesión con tu cuenta nueva para usar BIENVENIDA15 en tu primer pedido",
+            };
+        }
+        if (hasUserCompletedAnyOrder(user)) {
+            return {
+                valid: false,
+                code: "",
+                rate: 0,
+                amount: 0,
+                message: "BIENVENIDA15 es válido solo en tu primer pedido",
+            };
+        }
+        return {
+            valid: true,
+            code: "BIENVENIDA15",
+            rate: 0.15,
+            amount: subtotal * 0.15,
+            message: "Cupón BIENVENIDA15 aplicado (15% dcto. primera compra)",
+        };
+    }
+    return {
+        valid: false,
+        code: "",
+        rate: 0,
+        amount: 0,
+        message: "Cupón no válido. Prueba con SHAMAKITO10 o BIENVENIDA15",
+    };
+}
+
 function getFavorites() {
+    const user = getCurrentUser();
+    if (user) {
+        return Array.isArray(user.favoritos) ? [...user.favoritos] : [];
+    }
     try {
         const raw = localStorage.getItem(FAVS_STORAGE_KEY);
-        if (!raw) {
-            localStorage.setItem(
-                FAVS_STORAGE_KEY,
-                JSON.stringify(DEFAULT_FAVS),
-            );
-            return [...DEFAULT_FAVS];
-        }
-        return JSON.parse(raw);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
     } catch (e) {
-        return [...DEFAULT_FAVS];
+        return [];
     }
 }
 
+function syncFavoriteButtons() {
+    const favs = getFavorites();
+    document.querySelectorAll(".js-fav-toggle[data-id]").forEach((btn) => {
+        const id = btn.getAttribute("data-id");
+        btn.classList.toggle("active", Boolean(id && favs.includes(id)));
+    });
+}
+
 function saveFavorites(favs) {
-    try {
-        localStorage.setItem(FAVS_STORAGE_KEY, JSON.stringify(favs));
-    } catch (e) {}
+    const unique = Array.from(new Set(Array.isArray(favs) ? favs : []));
+    const user = getCurrentUser();
+    if (user) {
+        const users = getUsers();
+        const idx = users.findIndex((u) => u && u.id === user.id);
+        if (idx >= 0) {
+            users[idx].favoritos = unique;
+            saveUsers(users);
+        }
+    } else {
+        try {
+            localStorage.setItem(FAVS_STORAGE_KEY, JSON.stringify(unique));
+        } catch (e) {}
+    }
     updateFavBadges();
+    syncFavoriteButtons();
 }
 
 function toggleFavoriteId(prodId) {
@@ -1072,6 +1192,12 @@ function handleLogout() {
         }, 280);
     } else {
         renderSessionHeader();
+        updateFavBadges();
+        syncFavoriteButtons();
+        if (typeof window._renderFavoritesPage === "function") {
+            window._renderFavoritesPage();
+        }
+        renderSessionUserInfo();
     }
 }
 
@@ -1293,11 +1419,21 @@ function renderSessionHeader() {
 
 function renderSessionUserInfo() {
     const user = getCurrentUser();
-    if (!user) return;
+    const page = getCurrentPageName();
+
+    if (!user) {
+        if (page === "favoritos.html") {
+            document.querySelectorAll(".profile-avatar").forEach((avatar) => {
+                avatar.setAttribute("role", "img");
+                avatar.setAttribute("aria-label", "Lista de deseos Shamakito");
+                avatar.innerHTML = `<span class="profile-avatar-initial" aria-hidden="true">${getSvgIcon("heart", 34)}</span>`;
+            });
+        }
+        return;
+    }
 
     const firstName = getFirstName(user.nombre);
     const initial = getUserInitial(user.nombre);
-    const page = getCurrentPageName();
 
     document.querySelectorAll(".profile-avatar").forEach((avatar) => {
         avatar.setAttribute("role", "img");
@@ -1315,15 +1451,209 @@ function renderSessionUserInfo() {
             if (paragraphs[1])
                 paragraphs[1].textContent = formatMemberSince(user.creado);
         }
+
+        const userOrdersForPoints = getOrders().filter(
+            (o) => o && o.userId === user.id && o.estado !== "cancelados",
+        );
+        const spentForPoints = userOrdersForPoints.reduce(
+            (acc, o) => acc + Number(o.total || 0),
+            0,
+        );
+        const pointsVal = Math.min(800, Math.round(spentForPoints * 0.5));
+        const pctVal = Math.min(100, Math.round((pointsVal / 800) * 100));
+        const pointsTextEl = document.getElementById("profilePointsText");
+        const pointsGoalEl = document.getElementById("profilePointsGoalText");
+        const pointsBarEl = document.getElementById("profilePointsBar");
+        const pointsPctEl = document.getElementById("profilePointsPct");
+        if (pointsTextEl) pointsTextEl.textContent = `${pointsVal} puntos`;
+        if (pointsGoalEl) {
+            pointsGoalEl.textContent =
+                pointsVal >= 800
+                    ? "¡Alcanzaste tu cupón de S/ 30 en juguetes Montessori!"
+                    : `Te faltan ${800 - pointsVal} puntos para desbloquear un cupón de S/ 30.`;
+        }
+        if (pointsBarEl) pointsBarEl.style.width = `${pctVal}%`;
+        if (pointsPctEl)
+            pointsPctEl.textContent = `${pctVal}% del camino completado`;
+    }
+
+    if (page === "configuracion.html") {
+        const verifiedEmailEl = document.getElementById("configVerifiedEmail");
+        const liveEmailEl = document.getElementById("configLiveEmail");
+        if (verifiedEmailEl) verifiedEmailEl.textContent = user.email;
+        if (liveEmailEl) {
+            liveEmailEl.value = user.email;
+            liveEmailEl.dispatchEvent(new Event("blur"));
+        }
     }
 
     if (page === "perfil.html") {
         document.title = `Mi Perfil — Shamakito | Espacio de ${firstName}`;
+        const userOrders = getOrders()
+            .filter((o) => o && o.userId === user.id)
+            .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+        const userFavIds = getFavorites();
+        const totalSpent = userOrders
+            .filter((o) => o.estado !== "cancelados")
+            .reduce((acc, o) => acc + Number(o.total || 0), 0);
+
         const editableFields = document.querySelectorAll(
             "#datos .js-editable-field",
         );
         if (editableFields[0]) editableFields[0].textContent = user.nombre;
         if (editableFields[1]) editableFields[1].textContent = user.email;
+        if (editableFields[2]) {
+            editableFields[2].textContent =
+                user.telefono || (user.esDemo ? "+51 999 888 777" : "Sin registrar");
+        }
+        if (editableFields[3]) {
+            const firstDir = Array.isArray(user.direcciones)
+                ? user.direcciones[0]
+                : null;
+            editableFields[3].textContent = firstDir
+                ? firstDir.distrito
+                : user.esDemo
+                  ? "Lima, Perú"
+                  : "Perú";
+        }
+
+        const kpiOrdersEl = document.getElementById("profileKpiOrders");
+        const kpiOrdersSubEl = document.getElementById("profileKpiOrdersSub");
+        const kpiFavsEl = document.getElementById("profileKpiFavs");
+        const kpiFavsSubEl = document.getElementById("profileKpiFavsSub");
+        const kpiSpentEl = document.getElementById("profileKpiSpent");
+        const kpiSpentSubEl = document.getElementById("profileKpiSpentSub");
+
+        if (kpiOrdersEl) kpiOrdersEl.textContent = String(userOrders.length);
+        if (kpiOrdersSubEl) {
+            kpiOrdersSubEl.textContent =
+                userOrders.length > 0
+                    ? `Último: #${userOrders[0].codigo}`
+                    : "Aún sin compras";
+        }
+        if (kpiFavsEl) kpiFavsEl.textContent = String(userFavIds.length);
+        if (kpiFavsSubEl) {
+            kpiFavsSubEl.textContent =
+                userFavIds.length > 0
+                    ? "Listos para tu carrito"
+                    : "Guarda tus preferidos";
+        }
+        if (kpiSpentEl) {
+            kpiSpentEl.textContent = `S/ ${totalSpent.toFixed(2)}`;
+        }
+        if (kpiSpentSubEl) {
+            kpiSpentSubEl.textContent = formatMemberSince(user.creado);
+        }
+
+        const points = Math.min(800, Math.round(totalSpent * 0.5));
+        const pct = Math.min(100, Math.round((points / 800) * 100));
+        const pointsTextEl = document.getElementById("profilePointsText");
+        const pointsGoalEl = document.getElementById("profilePointsGoalText");
+        const pointsBarEl = document.getElementById("profilePointsBar");
+        const pointsPctEl = document.getElementById("profilePointsPct");
+        if (pointsTextEl) pointsTextEl.textContent = `${points} puntos`;
+        if (pointsGoalEl) {
+            pointsGoalEl.textContent =
+                points >= 800
+                    ? "¡Alcanzaste tu cupón de S/ 30 en juguetes Montessori!"
+                    : `Te faltan ${800 - points} puntos para desbloquear un cupón de S/ 30.`;
+        }
+        if (pointsBarEl) pointsBarEl.style.width = `${pct}%`;
+        if (pointsPctEl) pointsPctEl.textContent = `${pct}% del camino completado`;
+
+        const recentList = document.getElementById("profileRecentOrdersList");
+        if (recentList) {
+            if (userOrders.length === 0) {
+                recentList.innerHTML = renderEmptyStateMarkup({
+                    icon: "orders",
+                    title: "Aún no tienes pedidos",
+                    text: "Cuando realices tu primera compra Montessori podrás seguirla aquí.",
+                    ctaLabel: "Explorar productos",
+                    ctaHref: "catalogo.html",
+                });
+            } else {
+                recentList.innerHTML = userOrders
+                    .slice(0, 3)
+                    .map((order) => {
+                        const firstItem = (order.items || [])[0];
+                        const prod = firstItem
+                            ? SHAMAKITO_PRODUCTS.find((p) => p.id === firstItem.id)
+                            : null;
+                        const statusMap = {
+                            preparacion: { label: "En preparación", cls: "received" },
+                            enviados: { label: "En camino", cls: "in-transit" },
+                            entregados: { label: "Entregado", cls: "" },
+                            cancelados: { label: "Cancelado", cls: "cancelled" },
+                        };
+                        const meta = statusMap[order.estado] || statusMap.preparacion;
+                        const extraCount = (order.items || []).length - 1;
+                        return `
+                            <article class="order-row-card">
+                                <div class="order-thumb">
+                                    <img src="${prod ? prod.image : "assets/img/prod-caja-encaje.jpg"}" alt="${prod ? prod.title : "Pedido"}">
+                                </div>
+                                <div>
+                                    <strong style="font-family: var(--font-heading); font-size: 14px">#${order.codigo}</strong>
+                                    <div style="font-size: 12px; color: var(--text-secondary)">
+                                        ${prod ? prod.title : "Pedido Montessori"}${extraCount > 0 ? ` + ${extraCount}` : ""}
+                                    </div>
+                                </div>
+                                <div>
+                                    <small style="display: block; font-size: 10px; color: var(--text-muted); font-family: var(--font-heading)">FECHA</small>
+                                    <strong style="font-family: var(--font-heading); font-size: 12px">${formatOrderDate(order.fecha)}</strong>
+                                </div>
+                                <span class="order-status-pill ${meta.cls}">${meta.label}</span>
+                                <strong style="font-family: var(--font-heading); font-size: 15px">S/ ${Number(order.total).toFixed(2)}</strong>
+                                <a href="pedidos.html?nuevo=${encodeURIComponent(order.codigo)}" class="order-arrow-btn" aria-label="Ver pedido #${order.codigo}">
+                                    ${getSvgIcon("chevronRight", 15)}
+                                </a>
+                            </article>
+                        `;
+                    })
+                    .join("");
+            }
+        }
+
+        const favPreviewGrid = document.getElementById("profileFavoritesPreviewGrid");
+        if (favPreviewGrid) {
+            const favProducts = SHAMAKITO_PRODUCTS.filter((p) =>
+                userFavIds.includes(p.id),
+            ).slice(0, 3);
+            if (favProducts.length === 0) {
+                favPreviewGrid.innerHTML = `<div style="grid-column: 1 / -1;">${renderEmptyStateMarkup({
+                    icon: "heart",
+                    title: "Aún no tienes favoritos",
+                    text: "Guarda tus juguetes preferidos tocando el ícono de corazón.",
+                    ctaLabel: "Explorar productos",
+                    ctaHref: "catalogo.html",
+                })}</div>`;
+            } else {
+                favPreviewGrid.innerHTML = favProducts
+                    .map(
+                        (p) => `
+                            <article class="product-card">
+                                <div class="product-thumb-wrap">
+                                    <button type="button" class="fav-btn active js-fav-toggle" data-id="${p.id}" aria-label="Quitar ${p.title} de favoritos">
+                                        ${getSvgIcon("heart", 16)}
+                                    </button>
+                                    <a href="${p.url}">
+                                        <img src="${p.image}" alt="${p.title}">
+                                    </a>
+                                </div>
+                                <div class="product-body">
+                                    <span class="product-cat">${p.category}</span>
+                                    <h3 class="product-title"><a href="${p.url}">${p.title}</a></h3>
+                                    <div class="product-footer">
+                                        <span class="product-price">S/ ${p.price.toFixed(2)}</span>
+                                        <button type="button" class="btn btn-cta btn-sm js-add-to-cart" data-id="${p.id}">+ Carrito</button>
+                                    </div>
+                                </div>
+                            </article>
+                        `,
+                    )
+                    .join("");
+            }
+        }
     }
 }
 
@@ -1333,6 +1663,7 @@ function renderSessionUserInfo() {
 function initNavigation() {
     updateCartBadges();
     updateFavBadges();
+    syncFavoriteButtons();
     renderSessionHeader();
 
     const header = document.querySelector(".site-header");
@@ -1807,26 +2138,13 @@ function initCartPage() {
         const coupon = getCoupon();
 
         if (cart.length === 0) {
-            cartListEl.innerHTML = `
-        <div style="text-align: center; padding: 48px 24px; background: var(--surface-card); border-radius: 22px; border: 1px solid var(--border-warm);">
-          <h3 style="font-size: 22px; margin-bottom: 8px;">Tu carrito está vacío</h3>
-          <p style="color: var(--text-secondary); margin-bottom: 20px;">Explora nuestros juguetes Montessori y mobiliario infantil.</p>
-          <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-            <a href="catalogo.html" class="btn btn-cta">Explorar catálogo</a>
-            <button type="button" class="btn btn-outline js-restore-demo-cart">Restaurar selección Shamakito</button>
-          </div>
-        </div>
-      `;
-            const restoreBtn = cartListEl.querySelector(
-                ".js-restore-demo-cart",
-            );
-            if (restoreBtn) {
-                restoreBtn.addEventListener("click", () => {
-                    saveCart([...DEFAULT_CART]);
-                    setCoupon("SHAMAKITO10");
-                    renderCart();
-                });
-            }
+            cartListEl.innerHTML = renderEmptyStateMarkup({
+                icon: "bag",
+                title: "Tu carrito está vacío",
+                text: "Explora nuestros juguetes Montessori y mobiliario infantil.",
+                ctaLabel: "Explorar productos",
+                ctaHref: "catalogo.html",
+            });
         } else {
             cartListEl.innerHTML = cart
                 .map((item) => {
@@ -1877,16 +2195,22 @@ function initCartPage() {
             return acc + (p ? p.price * item.qty : 0);
         }, 0);
 
-        const discount = coupon === "SHAMAKITO10" ? subtotal * 0.1 : 0;
+        const couponResult = evaluateCoupon(subtotal, coupon, getCurrentUser());
+        const discount = couponResult.valid ? couponResult.amount : 0;
+        const activeCouponLabel = couponResult.valid ? couponResult.code : "";
         const finalTotal = Math.max(0, subtotal - discount);
 
-        if (subtotalEl) subtotalEl.textContent = `S/. ${subtotal.toFixed(2)}`;
+        if (couponInput && coupon && !couponInput.value) {
+            couponInput.value = activeCouponLabel;
+        }
+
+        if (subtotalEl) subtotalEl.textContent = `S/ ${subtotal.toFixed(2)}`;
         if (discountRow) {
             discountRow.style.display = discount > 0 ? "flex" : "none";
             if (discountCodeEl)
-                discountCodeEl.textContent = `Descuento ${coupon}`;
+                discountCodeEl.textContent = `Descuento ${activeCouponLabel}`;
             if (discountValEl)
-                discountValEl.textContent = `− S/. ${discount.toFixed(2)}`;
+                discountValEl.textContent = `− S/ ${discount.toFixed(2)}`;
         }
         if (totalEl) totalEl.textContent = `S/. ${finalTotal.toFixed(2)}`;
         if (countSubEl)
@@ -1946,14 +2270,21 @@ function initCartPage() {
 
     if (applyCouponBtn && couponInput) {
         applyCouponBtn.addEventListener("click", () => {
-            const code =
-                couponInput.value.trim().toUpperCase() || "SHAMAKITO10";
-            if (code === "SHAMAKITO10") {
-                setCoupon("SHAMAKITO10");
+            const rawCode = couponInput.value.trim().toUpperCase();
+            if (!rawCode) {
+                setCoupon("");
                 renderCart();
-                showToast("Cupón SHAMAKITO10 aplicado (10% dcto.)");
+                showToast("Ingresa SHAMAKITO10 o BIENVENIDA15");
+                return;
+            }
+            const evalRes = evaluateCoupon(100, rawCode, getCurrentUser());
+            if (evalRes.valid) {
+                setCoupon(evalRes.code);
+                couponInput.value = evalRes.code;
+                renderCart();
+                showToast(evalRes.message);
             } else {
-                showToast("Prueba con el cupón SHAMAKITO10");
+                showToast(evalRes.message);
             }
         });
     }
@@ -2185,6 +2516,7 @@ function initCheckoutPage() {
     // 2. Cart items & empty state (without fallback default product)
     let subtotal = 0;
     let discount = 0;
+    let appliedCouponCode = "";
     let shippingMethod = "domicilio";
     let paymentMethod = "Yape / Plin";
 
@@ -2227,7 +2559,9 @@ function initCheckoutPage() {
                 return acc + (p ? p.price * item.qty : 0);
             }, 0);
         }
-        discount = coupon === "SHAMAKITO10" ? subtotal * 0.1 : 0;
+        const couponRes = evaluateCoupon(subtotal, coupon, user);
+        discount = couponRes.valid ? couponRes.amount : 0;
+        appliedCouponCode = couponRes.valid ? couponRes.code : "";
     }
 
     function updateCheckoutTotals() {
@@ -2261,7 +2595,7 @@ function initCheckoutPage() {
         if (checkoutDiscountRow) {
             checkoutDiscountRow.style.display = !isEmpty && discount > 0 ? "flex" : "none";
             if (checkoutDiscountLabelEl) {
-                checkoutDiscountLabelEl.textContent = `Descuento ${coupon}`;
+                checkoutDiscountLabelEl.textContent = `Descuento ${appliedCouponCode}`;
             }
             if (checkoutDiscountEl) {
                 checkoutDiscountEl.textContent = `− S/ ${discount.toFixed(2)}`;
@@ -2352,6 +2686,10 @@ function initCheckoutPage() {
             }
         });
     } else if (addressBox && newAddressForm) {
+        const addressPanelTitle = addressBox
+            .closest(".checkout-panel")
+            ?.querySelector(".checkout-panel-header h2");
+        if (addressPanelTitle) addressPanelTitle.textContent = "Dirección de envío";
         addressBox.hidden = true;
         newAddressForm.hidden = false;
         usingCustomAddress = true;
@@ -2526,7 +2864,7 @@ function initCheckoutPage() {
             items: orderItems,
             subtotal,
             descuento: discount,
-            cupon: discount > 0 ? coupon : null,
+            cupon: discount > 0 ? appliedCouponCode : null,
             envio,
             total,
             direccion: finalAddressText,
@@ -2543,6 +2881,9 @@ function initCheckoutPage() {
         const orders = getOrders();
         orders.unshift(newOrder);
         saveOrders(orders);
+        if (appliedCouponCode === "BIENVENIDA15") {
+            setCoupon("");
+        }
         saveCart([]);
 
         confirmBtn.disabled = true;
@@ -3049,23 +3390,13 @@ function initFavoritesPage() {
         );
 
         if (favProducts.length === 0) {
-            favGrid.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 48px 24px; background: var(--surface-card); border-radius: 22px; border: 1px solid var(--border-warm);">
-          <h3 style="font-size: 22px; margin-bottom: 8px;">Aún no tienes productos en tu lista de deseos</h3>
-          <p style="color: var(--text-secondary); margin-bottom: 18px;">Pulsa el icono de corazón en cualquier juguete para guardarlo aquí.</p>
-          <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-            <a href="catalogo.html" class="btn btn-cta">Explorar catálogo</a>
-            <button type="button" class="btn btn-outline js-restore-favs-inline">Restaurar favoritos demostrativos</button>
-          </div>
-        </div>
-      `;
-            const inlineBtn = favGrid.querySelector(".js-restore-favs-inline");
-            if (inlineBtn) {
-                inlineBtn.addEventListener("click", () => {
-                    saveFavorites([...DEFAULT_FAVS]);
-                    renderFavorites();
-                });
-            }
+            favGrid.innerHTML = `<div style="grid-column: 1 / -1;">${renderEmptyStateMarkup({
+                icon: "heart",
+                title: "Aún no tienes favoritos",
+                text: "Guarda tus juguetes preferidos tocando el ícono de corazón.",
+                ctaLabel: "Explorar productos",
+                ctaHref: "catalogo.html",
+            })}</div>`;
             return;
         }
 
@@ -3150,9 +3481,287 @@ function initProfilePage() {
                 el.style.outline = "none";
                 el.style.padding = "0";
             });
+            const user = getCurrentUser();
+            if (user) {
+                const users = getUsers();
+                const idx = users.findIndex((u) => u && u.id === user.id);
+                if (idx >= 0) {
+                    const newName = fields[0]?.textContent.trim();
+                    const newPhone = fields[2]?.textContent.trim();
+                    if (newName && newName.length >= 3) {
+                        users[idx].nombre = newName;
+                    }
+                    if (newPhone) {
+                        users[idx].telefono = newPhone;
+                    }
+                    saveUsers(users);
+                    setSession(users[idx], getSession()?.recordar !== false);
+                    renderSessionHeader();
+                    renderSessionUserInfo();
+                }
+            }
             showToast("Datos personales actualizados");
         }
     });
+}
+
+/* ==========================================================================
+   DIRECCIONES PAGE (direcciones.html — FASE 3: Libreta real y estado vacío)
+   ========================================================================== */
+function initAddressesPage() {
+    const listGrid = document.getElementById("addressesListGrid");
+    if (!listGrid) return;
+
+    const user = getCurrentUser();
+    if (!user) return;
+
+    const heroNote = document.getElementById("direccionesHeroNote");
+    const newAddrBtn = document.getElementById("scrollNewAddressBtn");
+    const newAddrForm = document.getElementById("newAddressForm");
+    const aliasInput = document.getElementById("dirAliasInput");
+    const distritoInput = document.getElementById("dirDistritoInput");
+    const direccionInput = document.getElementById("dirDireccionInput");
+    const referenciaInput = document.getElementById("dirReferenciaInput");
+
+    const formTitle = document.querySelector("#newAddressSection h2");
+    const formSubmitBtn = newAddrForm ? newAddrForm.querySelector('button[type="submit"]') : null;
+    let editingId = null;
+    let cancelEditBtn = null;
+
+    function escapeAddrText(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+    }
+
+    function setEditMode(dir) {
+        editingId = dir ? dir.id : null;
+        if (formTitle) formTitle.textContent = dir ? "Editar dirección" : "+ Agregar nueva dirección";
+        if (formSubmitBtn) formSubmitBtn.textContent = dir ? "Guardar cambios" : "Guardar dirección";
+        if (dir) {
+            if (aliasInput) aliasInput.value = dir.etiqueta || "";
+            if (distritoInput) distritoInput.value = dir.distrito || "";
+            if (direccionInput) direccionInput.value = dir.direccion || "";
+            if (referenciaInput) referenciaInput.value = dir.referencia === "Sin referencia adicional" ? "" : dir.referencia || "";
+            if (!cancelEditBtn && formSubmitBtn) {
+                cancelEditBtn = document.createElement("button");
+                cancelEditBtn.type = "button";
+                cancelEditBtn.className = "btn btn-outline";
+                cancelEditBtn.textContent = "Cancelar edición";
+                cancelEditBtn.addEventListener("click", () => {
+                    newAddrForm.reset();
+                    setEditMode(null);
+                });
+                formSubmitBtn.parentNode.insertBefore(cancelEditBtn, formSubmitBtn);
+            }
+            newAddrForm.scrollIntoView({ behavior: "smooth", block: "center" });
+            if (aliasInput) aliasInput.focus();
+        } else if (cancelEditBtn) {
+            cancelEditBtn.remove();
+            cancelEditBtn = null;
+        }
+    }
+
+    function renderAddresses() {
+        const freshUser = getCurrentUser() || user;
+        const dirs = Array.isArray(freshUser.direcciones)
+            ? freshUser.direcciones
+            : [];
+
+        if (heroNote) {
+            if (dirs.length === 0) {
+                heroNote.textContent =
+                    "Aún no tienes una dirección predeterminada registrada en tu cuenta.";
+            } else {
+                const mainDir = dirs.find((d) => d.principal) || dirs[0];
+                heroNote.textContent = `Tu dirección principal en ${mainDir.distrito} está lista para envíos.`;
+            }
+        }
+
+        if (dirs.length === 0) {
+            listGrid.innerHTML = `<div style="grid-column: 1 / -1;">${renderEmptyStateMarkup({
+                icon: "pin",
+                title: "Aún no tienes direcciones guardadas",
+                text: "Agrega una dirección para agilizar tus próximas compras.",
+                ctaLabel: "Agregar dirección",
+                ctaId: "emptyAddAddressBtn",
+            })}</div>`;
+            const emptyBtn = document.getElementById("emptyAddAddressBtn");
+            if (emptyBtn && newAddrForm) {
+                emptyBtn.addEventListener("click", () => {
+                    newAddrForm.scrollIntoView({ behavior: "smooth", block: "center" });
+                    if (aliasInput) aliasInput.focus();
+                });
+            }
+            return;
+        }
+
+        listGrid.innerHTML = dirs
+            .map(
+                (dir) => `
+                <article class="shk-field-card ${dir.principal ? "state-focus" : ""}">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+                        <strong style="font-family: var(--font-heading); font-size: 17px; display: inline-flex; align-items: center; gap: 6px;">
+                            ${getSvgIcon(dir.principal ? "pin" : "building", 16)}
+                            <span>${escapeAddrText(dir.etiqueta)}</span>
+                        </strong>
+                        ${
+                            dir.principal
+                                ? `<span class="shk-valid-pill">${getSvgIcon("check", 13)} <span>Principal</span></span>`
+                                : `<span class="cat-pill-tag">Alternativa</span>`
+                        }
+                    </div>
+                    <p style="font-size: 14px; color: var(--text-primary); margin-bottom: 4px;">${escapeAddrText(dir.direccion)}</p>
+                    <p style="font-size: 13px; color: var(--text-secondary);">
+                        ${escapeAddrText(dir.distrito)}${dir.referencia ? ` · Ref.: ${escapeAddrText(dir.referencia)}` : ""}
+                    </p>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+                        Recibe: ${escapeAddrText(freshUser.nombre)}${freshUser.telefono ? ` (${escapeAddrText(freshUser.telefono)})` : ""}
+                    </p>
+                    <div class="address-card-actions">
+                        ${
+                            !dir.principal
+                                ? `<button type="button" class="cat-link-pill js-addr-set-primary" data-id="${dir.id}">Hacer principal</button>`
+                                : ""
+                        }
+                        <button type="button" class="cat-link-pill js-addr-edit" data-id="${dir.id}" aria-label="Editar dirección ${escapeAddrText(dir.etiqueta)}">Editar</button>
+                        <button type="button" class="btn-address-delete js-addr-delete" data-id="${dir.id}" aria-label="Eliminar dirección ${escapeAddrText(dir.etiqueta)}">Eliminar</button>
+                    </div>
+                </article>
+            `,
+            )
+            .join("");
+    }
+
+    listGrid.addEventListener("click", (e) => {
+        const primaryBtn = e.target.closest(".js-addr-set-primary");
+        const deleteBtn = e.target.closest(".js-addr-delete");
+        const editBtn = e.target.closest(".js-addr-edit");
+        if (!primaryBtn && !deleteBtn && !editBtn) return;
+
+        const users = getUsers();
+        const uIdx = users.findIndex((u) => u && u.id === user.id);
+        if (uIdx < 0) return;
+
+        const dirs = Array.isArray(users[uIdx].direcciones)
+            ? users[uIdx].direcciones
+            : [];
+
+        if (editBtn) {
+            const target = dirs.find((d) => d.id === editBtn.getAttribute("data-id"));
+            if (target) setEditMode(target);
+            return;
+        }
+
+        if (primaryBtn) {
+            const targetId = primaryBtn.getAttribute("data-id");
+            dirs.forEach((d) => {
+                d.principal = d.id === targetId;
+            });
+            users[uIdx].direcciones = dirs;
+            saveUsers(users);
+            renderAddresses();
+            showToast("Dirección principal actualizada");
+        } else if (deleteBtn) {
+            const targetId = deleteBtn.getAttribute("data-id");
+            const target = dirs.find((d) => d.id === targetId);
+            if (!target) return;
+            openAccessibleModal({
+                id: "deleteAddressModal",
+                titleId: "deleteAddressModalTitle",
+                contentHtml: `
+                    <div class="shk-modal-body">
+                        <div class="shk-modal-icon-circle shk-modal-icon-danger">${getSvgIcon("alertCircle", 24)}</div>
+                        <h2 id="deleteAddressModalTitle" class="shk-modal-title">¿Eliminar la dirección "${escapeAddrText(target.etiqueta)}"?</h2>
+                        <p class="shk-modal-text">${escapeAddrText(target.direccion)} · ${escapeAddrText(target.distrito)}</p>
+                        <div class="shk-modal-actions shk-modal-actions-row">
+                            <button type="button" class="btn btn-outline js-modal-close" data-modal-initial-focus>Conservar</button>
+                            <button type="button" class="btn btn-danger-outline js-confirm-delete-address">Sí, eliminar</button>
+                        </div>
+                    </div>
+                `,
+                onMount: (dialog, closeFn) => {
+                    dialog.querySelector(".js-confirm-delete-address")?.addEventListener("click", () => {
+                        closeFn();
+                        const freshUsers = getUsers();
+                        const idx = freshUsers.findIndex((u) => u && u.id === user.id);
+                        if (idx < 0) return;
+                        const remaining = (freshUsers[idx].direcciones || []).filter((d) => d.id !== targetId);
+                        if (remaining.length > 0 && !remaining.some((d) => d.principal)) {
+                            remaining[0].principal = true;
+                        }
+                        freshUsers[idx].direcciones = remaining;
+                        saveUsers(freshUsers);
+                        if (editingId === targetId) {
+                            newAddrForm?.reset();
+                            setEditMode(null);
+                        }
+                        renderAddresses();
+                        showToast("Dirección eliminada");
+                    });
+                },
+            });
+        }
+    });
+
+    if (newAddrBtn && newAddrForm) {
+        newAddrBtn.addEventListener("click", () => {
+            newAddrForm.scrollIntoView({ behavior: "smooth", block: "center" });
+            if (aliasInput) aliasInput.focus();
+        });
+    }
+
+    if (newAddrForm) {
+        newAddrForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const etq = aliasInput ? aliasInput.value.trim() : "";
+            const dist = distritoInput ? distritoInput.value.trim() : "";
+            const dir = direccionInput ? direccionInput.value.trim() : "";
+            const ref = referenciaInput ? referenciaInput.value.trim() : "";
+
+            if (!etq || !dist || !dir) {
+                showToast("Completa alias, distrito y dirección");
+                return;
+            }
+
+            const users = getUsers();
+            const uIdx = users.findIndex((u) => u && u.id === user.id);
+            if (uIdx < 0) return;
+
+            const currentDirs = Array.isArray(users[uIdx].direcciones)
+                ? users[uIdx].direcciones
+                : [];
+            if (editingId) {
+                const target = currentDirs.find((d) => d.id === editingId);
+                if (target) {
+                    target.etiqueta = etq;
+                    target.distrito = dist;
+                    target.direccion = dir;
+                    target.referencia = ref || "Sin referencia adicional";
+                }
+                users[uIdx].direcciones = currentDirs;
+                saveUsers(users);
+                newAddrForm.reset();
+                setEditMode(null);
+                renderAddresses();
+                showToast("Dirección actualizada");
+                return;
+            }
+            currentDirs.push({
+                id: `dir-${Date.now()}`,
+                etiqueta: etq,
+                direccion: dir,
+                distrito: dist,
+                referencia: ref || "Sin referencia adicional",
+                principal: currentDirs.length === 0,
+            });
+            users[uIdx].direcciones = currentDirs;
+            saveUsers(users);
+            newAddrForm.reset();
+            renderAddresses();
+            showToast("Nueva dirección guardada en tu libreta");
+        });
+    }
+
+    renderAddresses();
 }
 
 /* ==========================================================================
@@ -3309,7 +3918,62 @@ function initAppleHomeAnimations() {
 }
 
 /* ==========================================================================
-   LOGIN REAL (login.html — FASE 1)
+   PASSWORD STRENGTH & FORM HELPERS (FASE 3)
+   ========================================================================== */
+function evaluatePasswordStrength(password) {
+    const val = String(password || "");
+    const hasLetter = /[a-zA-ZÁÉÍÓÚáéíóúÑñ]/.test(val);
+    const hasDigit = /\d/.test(val);
+    const hasUpper = /[A-ZÁÉÍÓÚÑ]/.test(val);
+    const hasLower = /[a-záéíóúñ]/.test(val);
+    const hasSymbol = /[^a-zA-Z0-9ÁÉÍÓÚáéíóúÑñ\s]/.test(val);
+    const isValid = val.length >= 8 && hasLetter && hasDigit;
+
+    if (!val) {
+        return { isValid: false, level: 0, key: "empty", label: "Sin ingresar" };
+    }
+    if (!isValid) {
+        return { isValid: false, level: 1, key: "weak", label: "Débil" };
+    }
+    if (
+        (val.length >= 10 && ((hasUpper && hasLower) || hasSymbol)) ||
+        val.length >= 12
+    ) {
+        return { isValid: true, level: 3, key: "strong", label: "Fuerte" };
+    }
+    return { isValid: true, level: 2, key: "medium", label: "Media" };
+}
+
+function updateStrengthMeter(meterEl, password) {
+    if (!meterEl) return evaluatePasswordStrength(password);
+    const res = evaluatePasswordStrength(password);
+    meterEl.setAttribute("data-level", String(res.level));
+    const textEl = meterEl.querySelector(".js-strength-text");
+    if (textEl) {
+        textEl.textContent =
+            res.level === 0
+                ? "Mínimo 8 caracteres, al menos una letra y un número."
+                : `Seguridad: ${res.label}`;
+    }
+    return res;
+}
+
+function bindPasswordToggle(btnEl, inputEl) {
+    if (!btnEl || !inputEl) return;
+    btnEl.addEventListener("click", () => {
+        const isHidden = inputEl.type === "password";
+        inputEl.type = isHidden ? "text" : "password";
+        btnEl.setAttribute("aria-pressed", isHidden ? "true" : "false");
+        btnEl.setAttribute(
+            "aria-label",
+            isHidden ? "Ocultar contraseña" : "Mostrar contraseña",
+        );
+        btnEl.innerHTML = getSvgIcon(isHidden ? "eyeOff" : "eye", 18);
+    });
+}
+
+/* ==========================================================================
+   LOGIN REAL (login.html — FASE 1 + aviso Fase 3)
    ========================================================================== */
 function initLoginPage() {
     const form = document.getElementById("loginForm");
@@ -3325,7 +3989,20 @@ function initLoginPage() {
     const togglePasswordBtn = document.getElementById("togglePasswordBtn");
     const rememberCheckbox = document.getElementById("loginRemember");
     const formError = document.getElementById("loginFormError");
+    const formNotice = document.getElementById("loginFormNotice");
     const submitBtn = document.getElementById("loginSubmitBtn");
+
+    try {
+        const noticeMsg = sessionStorage.getItem("shamakito_login_notice_v1");
+        if (noticeMsg) {
+            sessionStorage.removeItem("shamakito_login_notice_v1");
+            if (formNotice) {
+                formNotice.textContent = noticeMsg;
+                formNotice.hidden = false;
+            }
+            showToast(noticeMsg);
+        }
+    } catch (e) {}
 
     function clearFormError() {
         if (formError) {
@@ -3534,6 +4211,797 @@ function initLoginPage() {
     });
 }
 
+/* ==========================================================================
+   REGISTRO COMPLETO (registro.html — FASE 3)
+   ========================================================================== */
+function initRegisterPage() {
+    const form = document.getElementById("registerForm");
+    if (!form) return;
+
+    const redirectParam = new URLSearchParams(window.location.search).get(
+        "redirect",
+    );
+    const encodedRedirect = redirectParam
+        ? encodeURIComponent(safeRedirect(redirectParam))
+        : "";
+    const loginHref = encodedRedirect
+        ? `login.html?redirect=${encodedRedirect}`
+        : "login.html";
+
+    const loginLinkEl = document.getElementById("regLoginLink");
+    if (loginLinkEl && encodedRedirect) {
+        loginLinkEl.href = loginHref;
+    }
+
+    const nameInput = document.getElementById("regName");
+    const emailInput = document.getElementById("regEmail");
+    const passwordInput = document.getElementById("regPassword");
+    const confirmInput = document.getElementById("regPasswordConfirm");
+    const termsCheckbox = document.getElementById("regTerms");
+
+    const nameCard = document.getElementById("regNameCard");
+    const emailCard = document.getElementById("regEmailCard");
+    const passwordCard = document.getElementById("regPasswordCard");
+    const confirmCard = document.getElementById("regConfirmCard");
+
+    const nameError = document.getElementById("regNameError");
+    const emailError = document.getElementById("regEmailError");
+    const passwordError = document.getElementById("regPasswordError");
+    const confirmError = document.getElementById("regConfirmError");
+    const termsError = document.getElementById("regTermsError");
+
+    const nameValidPill = document.getElementById("regNameValid");
+    const emailValidPill = document.getElementById("regEmailValid");
+    const strengthMeter = document.getElementById("regPasswordStrength");
+    const submitBtn = document.getElementById("regSubmitBtn");
+
+    bindPasswordToggle(
+        document.getElementById("toggleRegPasswordBtn"),
+        passwordInput,
+    );
+    bindPasswordToggle(
+        document.getElementById("toggleRegConfirmBtn"),
+        confirmInput,
+    );
+
+    const touched = {
+        name: false,
+        email: false,
+        password: false,
+        confirm: false,
+        terms: false,
+    };
+
+    function setCardState(card, state) {
+        if (!card) return;
+        card.classList.remove("state-focus", "state-success", "state-error");
+        if (state) card.classList.add(state);
+    }
+
+    function checkName(showError) {
+        const val = nameInput ? nameInput.value.trim() : "";
+        const ok = val.length >= 3;
+        if (!val && !showError) {
+            setCardState(
+                nameCard,
+                document.activeElement === nameInput ? "state-focus" : "",
+            );
+            if (nameError) nameError.hidden = true;
+            if (nameValidPill) nameValidPill.hidden = true;
+            nameInput?.setAttribute("aria-invalid", "false");
+            return false;
+        }
+        if (ok) {
+            setCardState(nameCard, "state-success");
+            if (nameError) nameError.hidden = true;
+            if (nameValidPill) nameValidPill.hidden = false;
+            nameInput?.setAttribute("aria-invalid", "false");
+            return true;
+        }
+        if (showError) {
+            setCardState(nameCard, "state-error");
+            if (nameError) {
+                nameError.textContent =
+                    "Ingresa tu nombre completo (mínimo 3 caracteres).";
+                nameError.hidden = false;
+            }
+            nameInput?.setAttribute("aria-invalid", "true");
+        }
+        if (nameValidPill) nameValidPill.hidden = true;
+        return false;
+    }
+
+    function checkEmail(showError) {
+        const val = emailInput ? emailInput.value.trim() : "";
+        const formatOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+        const existingUser = formatOk ? findUserByEmail(val) : null;
+
+        if (!val && !showError) {
+            setCardState(
+                emailCard,
+                document.activeElement === emailInput ? "state-focus" : "",
+            );
+            if (emailError) emailError.hidden = true;
+            if (emailValidPill) emailValidPill.hidden = true;
+            emailInput?.setAttribute("aria-invalid", "false");
+            return false;
+        }
+        if (existingUser) {
+            setCardState(emailCard, "state-error");
+            if (emailValidPill) emailValidPill.hidden = true;
+            if (emailError) {
+                emailError.innerHTML = `Este correo ya tiene una cuenta. <a href="${loginHref}">¿Quieres iniciar sesión?</a>`;
+                emailError.hidden = false;
+            }
+            emailInput?.setAttribute("aria-invalid", "true");
+            return false;
+        }
+        if (formatOk) {
+            setCardState(emailCard, "state-success");
+            if (emailError) emailError.hidden = true;
+            if (emailValidPill) emailValidPill.hidden = false;
+            emailInput?.setAttribute("aria-invalid", "false");
+            return true;
+        }
+        if (showError || val.length > 0) {
+            setCardState(emailCard, "state-error");
+            if (emailError) {
+                emailError.textContent =
+                    "Ingresa un correo electrónico válido (ej. nombre@correo.com).";
+                emailError.hidden = false;
+            }
+            emailInput?.setAttribute("aria-invalid", "true");
+        }
+        if (emailValidPill) emailValidPill.hidden = true;
+        return false;
+    }
+
+    function checkPassword(showError) {
+        const val = passwordInput ? passwordInput.value : "";
+        const res = updateStrengthMeter(strengthMeter, val);
+        if (!val && !showError) {
+            setCardState(
+                passwordCard,
+                document.activeElement === passwordInput ? "state-focus" : "",
+            );
+            if (passwordError) passwordError.hidden = true;
+            passwordInput?.setAttribute("aria-invalid", "false");
+            return false;
+        }
+        if (res.isValid) {
+            setCardState(passwordCard, "state-success");
+            if (passwordError) passwordError.hidden = true;
+            passwordInput?.setAttribute("aria-invalid", "false");
+            return true;
+        }
+        if (showError) {
+            setCardState(passwordCard, "state-error");
+            if (passwordError) {
+                passwordError.textContent =
+                    "Debe tener al menos 8 caracteres, una letra y un número.";
+                passwordError.hidden = false;
+            }
+            passwordInput?.setAttribute("aria-invalid", "true");
+        } else {
+            setCardState(
+                passwordCard,
+                document.activeElement === passwordInput ? "state-focus" : "",
+            );
+        }
+        return false;
+    }
+
+    function checkConfirm(showError) {
+        const passVal = passwordInput ? passwordInput.value : "";
+        const confVal = confirmInput ? confirmInput.value : "";
+        const ok = confVal.length > 0 && confVal === passVal;
+        if (!confVal && !showError) {
+            setCardState(
+                confirmCard,
+                document.activeElement === confirmInput ? "state-focus" : "",
+            );
+            if (confirmError) confirmError.hidden = true;
+            confirmInput?.setAttribute("aria-invalid", "false");
+            return false;
+        }
+        if (ok) {
+            setCardState(confirmCard, "state-success");
+            if (confirmError) confirmError.hidden = true;
+            confirmInput?.setAttribute("aria-invalid", "false");
+            return true;
+        }
+        if (showError || confVal.length > 0) {
+            setCardState(confirmCard, "state-error");
+            if (confirmError) {
+                confirmError.textContent = "Las contraseñas no coinciden.";
+                confirmError.hidden = false;
+            }
+            confirmInput?.setAttribute("aria-invalid", "true");
+        }
+        return false;
+    }
+
+    function checkTerms(showError) {
+        const ok = Boolean(termsCheckbox && termsCheckbox.checked);
+        if (!ok && showError && termsError) {
+            termsError.textContent =
+                "Debes aceptar los términos y la política de privacidad.";
+            termsError.hidden = false;
+        } else if (termsError) {
+            termsError.hidden = true;
+        }
+        return ok;
+    }
+
+    function refreshAll() {
+        const okName = checkName(touched.name);
+        const okEmail = checkEmail(touched.email);
+        const okPass = checkPassword(touched.password);
+        const okConf = checkConfirm(touched.confirm);
+        const okTerms = checkTerms(touched.terms);
+        if (submitBtn) {
+            submitBtn.disabled = !(
+                okName &&
+                okEmail &&
+                okPass &&
+                okConf &&
+                okTerms
+            );
+        }
+    }
+
+    if (nameInput) {
+        nameInput.addEventListener("focus", () => {
+            if (!nameCard.classList.contains("state-error")) {
+                setCardState(nameCard, "state-focus");
+            }
+        });
+        nameInput.addEventListener("input", () => {
+            if (nameInput.value.trim().length >= 3) touched.name = true;
+            refreshAll();
+        });
+        nameInput.addEventListener("blur", () => {
+            touched.name = true;
+            refreshAll();
+        });
+    }
+
+    if (emailInput) {
+        emailInput.addEventListener("focus", () => {
+            if (!emailCard.classList.contains("state-error")) {
+                setCardState(emailCard, "state-focus");
+            }
+        });
+        emailInput.addEventListener("input", refreshAll);
+        emailInput.addEventListener("blur", () => {
+            touched.email = true;
+            refreshAll();
+        });
+    }
+
+    if (passwordInput) {
+        passwordInput.addEventListener("focus", () => {
+            if (!passwordCard.classList.contains("state-error")) {
+                setCardState(passwordCard, "state-focus");
+            }
+        });
+        passwordInput.addEventListener("input", refreshAll);
+        passwordInput.addEventListener("blur", () => {
+            touched.password = true;
+            refreshAll();
+        });
+    }
+
+    if (confirmInput) {
+        confirmInput.addEventListener("focus", () => {
+            if (!confirmCard.classList.contains("state-error")) {
+                setCardState(confirmCard, "state-focus");
+            }
+        });
+        confirmInput.addEventListener("input", refreshAll);
+        confirmInput.addEventListener("blur", () => {
+            touched.confirm = true;
+            refreshAll();
+        });
+    }
+
+    if (termsCheckbox) {
+        termsCheckbox.addEventListener("change", () => {
+            touched.terms = true;
+            refreshAll();
+        });
+    }
+
+    form.querySelectorAll('.register-terms-link[href="#"]').forEach((link) => {
+        link.addEventListener("click", (e) => {
+            e.preventDefault();
+            showToast("Documento legal informativo de Shamakito");
+        });
+    });
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (submitBtn && submitBtn.classList.contains("is-loading")) return;
+
+        touched.name = true;
+        touched.email = true;
+        touched.password = true;
+        touched.confirm = true;
+        touched.terms = true;
+        refreshAll();
+
+        if (submitBtn && submitBtn.disabled) return;
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add("is-loading");
+            submitBtn.setAttribute("aria-busy", "true");
+            submitBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span> <span>Creando tu cuenta...</span>`;
+        }
+
+        setTimeout(() => {
+            const nombre = nameInput.value.trim();
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+
+            const newUser = {
+                id: `usr-${Date.now()}`,
+                nombre,
+                email,
+                // SIMULACIÓN SOLO FRONT: contraseña de prueba almacenada en localStorage únicamente para la demo.
+                password,
+                creado: new Date().toISOString(),
+                esDemo: false,
+                edadHijo: null,
+                direcciones: [],
+                favoritos: [],
+            };
+
+            const users = getUsers();
+            users.push(newUser);
+            saveUsers(users);
+            setSession(newUser, true);
+
+            const targetUrl = encodedRedirect
+                ? `bienvenida.html?redirect=${encodedRedirect}`
+                : "bienvenida.html";
+            navigateWithTransition(targetUrl);
+        }, 750);
+    });
+
+    refreshAll();
+}
+
+/* ==========================================================================
+   BIENVENIDA (bienvenida.html — FASE 3)
+   ========================================================================== */
+function initWelcomePage() {
+    const container = document.getElementById("welcomePageContainer");
+    if (!container) return;
+
+    const user = getCurrentUser();
+    if (!user) return;
+
+    const firstName = getFirstName(user.nombre);
+    const params = new URLSearchParams(window.location.search);
+    const redirectParam = params.get("redirect");
+    const safeBackTarget = redirectParam ? safeRedirect(redirectParam) : "";
+    const cameFromPurchase =
+        safeBackTarget === "checkout.html" || safeBackTarget === "carrito.html";
+
+    const ages = ["0–1 año", "1–3 años", "3–6 años", "6+ años"];
+
+    container.innerHTML = `
+        <div class="container" style="padding: 36px 28px 64px;">
+            <section class="welcome-hero-card">
+                <div class="welcome-hero-intro">
+                    <span class="section-eyebrow">
+                        ${getSvgIcon("checkCircle", 16)}
+                        CUENTA CREADA CON ÉXITO
+                    </span>
+                    <h1>¡Bienvenido a Shamakito, ${firstName}!</h1>
+                    <p>
+                        En la pedagogía Montessori, cada material invita a descubrir el mundo a través de las manos,
+                        fomentando la concentración, la autonomía y el disfrute en cada etapa de crecimiento.
+                    </p>
+                </div>
+
+                <div class="welcome-coupon-card">
+                    <small>REGALO DE PRIMERA COMPRA</small>
+                    <strong>15 % de descuento</strong>
+                    <p>Válido únicamente en tu primer pedido usando el código:</p>
+                    <div class="welcome-coupon-code-row">
+                        <span class="welcome-coupon-code" id="welcomeCouponCode">BIENVENIDA15</span>
+                        <button type="button" id="copyWelcomeCouponBtn" class="btn btn-cta btn-sm">
+                            Copiar código
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="welcome-age-section">
+                <div class="welcome-age-header">
+                    <h2>¿Qué edad tiene tu peque? <span class="welcome-optional-tag">(Opcional)</span></h2>
+                    <p>Elige una etapa para ver 3 juguetes y mobiliario pensados para su momento actual.</p>
+                </div>
+
+                <div class="welcome-age-pills" id="welcomeAgePills" role="group" aria-label="Edad del niño">
+                    ${ages
+                        .map(
+                            (ageLabel) => `
+                            <button
+                                type="button"
+                                class="welcome-age-pill js-welcome-age-pill ${user.edadHijo === ageLabel ? "active" : ""}"
+                                data-age="${ageLabel}"
+                                aria-pressed="${user.edadHijo === ageLabel ? "true" : "false"}"
+                            >
+                                ${ageLabel}
+                            </button>
+                        `,
+                        )
+                        .join("")}
+                </div>
+
+                <div id="welcomeRecommendationsWrap" class="welcome-reco-wrap" hidden>
+                    <h3 id="welcomeRecoTitle">Recomendados para esta etapa</h3>
+                    <div id="welcomeRecoGrid" class="favorites-3-grid"></div>
+                </div>
+            </section>
+
+            <div class="welcome-actions-row">
+                <a href="catalogo.html" class="btn btn-cta">Explorar productos</a>
+                ${
+                    cameFromPurchase
+                        ? `<a href="carrito.html" class="btn btn-outline">Volver a mi carrito</a>`
+                        : ""
+                }
+            </div>
+        </div>
+    `;
+
+    const copyBtn = document.getElementById("copyWelcomeCouponBtn");
+    if (copyBtn) {
+        copyBtn.addEventListener("click", () => {
+            const codeText = "BIENVENIDA15";
+            const finishCopy = () => {
+                copyBtn.textContent = "Código copiado";
+                showToast("Código BIENVENIDA15 copiado");
+                setTimeout(() => {
+                    copyBtn.textContent = "Copiar código";
+                }, 2000);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard
+                    .writeText(codeText)
+                    .then(finishCopy)
+                    .catch(finishCopy);
+            } else {
+                const ta = document.createElement("textarea");
+                ta.value = codeText;
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand("copy");
+                } catch (err) {}
+                ta.remove();
+                finishCopy();
+            }
+        });
+    }
+
+    const recoWrap = document.getElementById("welcomeRecommendationsWrap");
+    const recoTitle = document.getElementById("welcomeRecoTitle");
+    const recoGrid = document.getElementById("welcomeRecoGrid");
+
+    function renderRecommendations(selectedAge) {
+        if (!recoWrap || !recoGrid || !selectedAge) return;
+        const favs = getFavorites();
+        const matches = SHAMAKITO_PRODUCTS.filter(
+            (p) => Array.isArray(p.edad) && p.edad.includes(selectedAge),
+        ).slice(0, 3);
+
+        if (recoTitle) {
+            recoTitle.textContent = `3 materiales recomendados para ${selectedAge}`;
+        }
+        recoGrid.innerHTML = matches
+            .map((p) => {
+                const isFav = favs.includes(p.id);
+                return `
+                    <article class="product-card">
+                        <div class="product-thumb-wrap">
+                            <button type="button" class="fav-btn js-fav-toggle ${isFav ? "active" : ""}" data-id="${p.id}" aria-label="Guardar ${p.title} en favoritos">
+                                ${getSvgIcon("heart", 16)}
+                            </button>
+                            <a href="${p.url}">
+                                <img src="${p.image}" alt="${p.title}">
+                            </a>
+                        </div>
+                        <div class="product-body">
+                            <span class="product-cat">${p.category}</span>
+                            <h3 class="product-title"><a href="${p.url}">${p.title}</a></h3>
+                            <div class="product-footer">
+                                <span class="product-price">S/ ${p.price.toFixed(2)}</span>
+                                <button type="button" class="btn btn-cta btn-sm js-add-to-cart" data-id="${p.id}">+ Carrito</button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            })
+            .join("");
+        recoWrap.hidden = false;
+    }
+
+    const pills = container.querySelectorAll(".js-welcome-age-pill");
+    pills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+            const chosenAge = pill.getAttribute("data-age");
+            pills.forEach((p) => {
+                const active = p === pill;
+                p.classList.toggle("active", active);
+                p.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+
+            const users = getUsers();
+            const idx = users.findIndex((u) => u && u.id === user.id);
+            if (idx >= 0) {
+                users[idx].edadHijo = chosenAge;
+                saveUsers(users);
+            }
+            renderRecommendations(chosenAge);
+        });
+    });
+
+    if (user.edadHijo) {
+        renderRecommendations(user.edadHijo);
+    }
+}
+
+/* ==========================================================================
+   RECUPERAR CONTRASEÑA EN 3 PASOS (recuperar.html — FASE 3)
+   ========================================================================== */
+function initRecoverPage() {
+    const wrap = document.getElementById("recoverPageFormWrap");
+    if (!wrap) return;
+
+    const step1Form = document.getElementById("recoverStep1Form");
+    const step2Form = document.getElementById("recoverStep2Form");
+    const step3Form = document.getElementById("recoverStep3Form");
+    const stepPills = document.querySelectorAll(".js-recover-step-pill");
+
+    const emailInput = document.getElementById("recoverEmail");
+    const emailCard = document.getElementById("recoverEmailCard");
+    const emailError = document.getElementById("recoverEmailError");
+    const step1Status = document.getElementById("recoverStep1Status");
+
+    const demoCodeBox = document.getElementById("recoverDemoCodeBox");
+    const codeInput = document.getElementById("recoverCode");
+    const codeCard = document.getElementById("recoverCodeCard");
+    const codeError = document.getElementById("recoverCodeError");
+    const resendBtn = document.getElementById("resendCodeBtn");
+
+    const newPassInput = document.getElementById("recoverNewPass");
+    const confirmPassInput = document.getElementById("recoverConfirmPass");
+    const newPassCard = document.getElementById("recoverNewPassCard");
+    const confirmPassCard = document.getElementById("recoverConfirmPassCard");
+    const newPassError = document.getElementById("recoverNewPassError");
+    const confirmPassError = document.getElementById("recoverConfirmPassError");
+    const strengthMeter = document.getElementById("recoverPasswordStrength");
+
+    bindPasswordToggle(
+        document.getElementById("toggleRecoverPassBtn"),
+        newPassInput,
+    );
+    bindPasswordToggle(
+        document.getElementById("toggleRecoverConfirmBtn"),
+        confirmPassInput,
+    );
+
+    let targetEmail = "";
+    let generatedCode = "";
+    let resendTimer = null;
+
+    function generateSixDigitCode() {
+        return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function startResendCooldown() {
+        if (resendTimer) {
+            clearInterval(resendTimer);
+            resendTimer = null;
+        }
+        if (!resendBtn) return;
+        let remaining = 30;
+        resendBtn.disabled = true;
+        resendBtn.textContent = `Reenviar código (${remaining} s)`;
+
+        resendTimer = setInterval(() => {
+            remaining--;
+            if (remaining <= 0) {
+                clearInterval(resendTimer);
+                resendTimer = null;
+                resendBtn.disabled = false;
+                resendBtn.textContent = "Reenviar código";
+            } else {
+                resendBtn.textContent = `Reenviar código (${remaining} s)`;
+            }
+        }, 1000);
+    }
+
+    function goToStep(stepNumber) {
+        if (step1Form) step1Form.hidden = stepNumber !== 1;
+        if (step2Form) step2Form.hidden = stepNumber !== 2;
+        if (step3Form) step3Form.hidden = stepNumber !== 3;
+        stepPills.forEach((pill) => {
+            const num = Number(pill.getAttribute("data-step"));
+            pill.classList.toggle("active", num === stepNumber);
+            pill.classList.toggle("done", num < stepNumber);
+        });
+    }
+
+    if (step1Form) {
+        step1Form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const val = emailInput ? emailInput.value.trim() : "";
+            const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+
+            if (!isValid) {
+                emailCard?.classList.add("state-error");
+                if (emailError) {
+                    emailError.textContent =
+                        "Ingresa un correo electrónico válido.";
+                    emailError.hidden = false;
+                }
+                emailInput?.focus();
+                return;
+            }
+
+            emailCard?.classList.remove("state-error");
+            emailCard?.classList.add("state-success");
+            if (emailError) emailError.hidden = true;
+
+            const neutralMsg =
+                "Si el correo está registrado, te enviamos un código";
+            if (step1Status) {
+                step1Status.textContent = neutralMsg;
+                step1Status.hidden = false;
+            }
+
+            const matchedUser = findUserByEmail(val);
+            if (!matchedUser) {
+                return;
+            }
+
+            targetEmail = matchedUser.email;
+            generatedCode = generateSixDigitCode();
+            if (demoCodeBox) {
+                demoCodeBox.innerHTML = `${getSvgIcon("shield", 16)} <span>Código de prueba: <strong>${generatedCode}</strong></span>`;
+            }
+            goToStep(2);
+            startResendCooldown();
+            if (codeInput) codeInput.focus();
+        });
+    }
+
+    if (emailInput) {
+        emailInput.addEventListener("input", () => {
+            emailCard?.classList.remove("state-error", "state-success");
+            if (emailError) emailError.hidden = true;
+            if (step1Status) step1Status.hidden = true;
+        });
+    }
+
+    if (resendBtn) {
+        resendBtn.addEventListener("click", () => {
+            generatedCode = generateSixDigitCode();
+            if (demoCodeBox) {
+                demoCodeBox.innerHTML = `${getSvgIcon("shield", 16)} <span>Código de prueba: <strong>${generatedCode}</strong></span>`;
+            }
+            startResendCooldown();
+            showToast("Nuevo código de prueba generado");
+        });
+    }
+
+    if (step2Form) {
+        step2Form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const entered = codeInput ? codeInput.value.trim() : "";
+            if (!/^\d{6}$/.test(entered) || entered !== generatedCode) {
+                codeCard?.classList.add("state-error");
+                if (codeError) {
+                    codeError.textContent =
+                        "El código ingresado no coincide o es inválido.";
+                    codeError.hidden = false;
+                }
+                codeInput?.focus();
+                return;
+            }
+            codeCard?.classList.remove("state-error");
+            codeCard?.classList.add("state-success");
+            if (codeError) codeError.hidden = true;
+            if (resendTimer) {
+                clearInterval(resendTimer);
+                resendTimer = null;
+            }
+            goToStep(3);
+            if (newPassInput) newPassInput.focus();
+        });
+    }
+
+    if (codeInput) {
+        codeInput.addEventListener("input", () => {
+            codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 6);
+            codeCard?.classList.remove("state-error");
+            if (codeError) codeError.hidden = true;
+        });
+    }
+
+    function validateStep3() {
+        const p1 = newPassInput ? newPassInput.value : "";
+        const p2 = confirmPassInput ? confirmPassInput.value : "";
+        const strength = updateStrengthMeter(strengthMeter, p1);
+        const match = p2.length > 0 && p2 === p1;
+
+        newPassCard?.classList.remove("state-error", "state-success");
+        if (p1) {
+            newPassCard?.classList.add(
+                strength.isValid ? "state-success" : "state-error",
+            );
+        }
+        if (newPassError) {
+            newPassError.textContent =
+                p1 && !strength.isValid
+                    ? "Debe tener al menos 8 caracteres, una letra y un número."
+                    : "";
+            newPassError.hidden = !p1 || strength.isValid;
+        }
+
+        confirmPassCard?.classList.remove("state-error", "state-success");
+        if (p2) {
+            confirmPassCard?.classList.add(match ? "state-success" : "state-error");
+        }
+        if (confirmPassError) {
+            confirmPassError.textContent =
+                p2 && !match ? "Las contraseñas no coinciden." : "";
+            confirmPassError.hidden = !p2 || match;
+        }
+        return strength.isValid && match;
+    }
+
+    if (newPassInput) newPassInput.addEventListener("input", validateStep3);
+    if (confirmPassInput)
+        confirmPassInput.addEventListener("input", validateStep3);
+
+    if (step3Form) {
+        step3Form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            if (!validateStep3()) return;
+
+            const users = getUsers();
+            const idx = users.findIndex(
+                (u) =>
+                    u &&
+                    typeof u.email === "string" &&
+                    u.email.trim().toLowerCase() === targetEmail.toLowerCase(),
+            );
+            if (idx >= 0) {
+                // SIMULACIÓN SOLO FRONT: contraseña actualizada en localStorage para la demo.
+                users[idx].password = newPassInput.value;
+                saveUsers(users);
+            }
+
+            try {
+                sessionStorage.setItem(
+                    "shamakito_login_notice_v1",
+                    "Contraseña actualizada. Ya puedes iniciar sesión",
+                );
+            } catch (err) {}
+
+            navigateWithTransition("login.html");
+        });
+    }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     if (!AUTH_ALLOWED) return;
     initPageTransitions();
@@ -3541,6 +5009,9 @@ document.addEventListener("DOMContentLoaded", () => {
     consumeFlashToast();
     renderSessionUserInfo();
     initLoginPage();
+    initRegisterPage();
+    initWelcomePage();
+    initRecoverPage();
     initAppleHomeAnimations();
     initCatalogPage();
     initProductDetailPage();
@@ -3551,5 +5022,6 @@ document.addEventListener("DOMContentLoaded", () => {
     initOrderConfirmedPage();
     initOrdersPage();
     initFavoritesPage();
+    initAddressesPage();
     initProfilePage();
 });

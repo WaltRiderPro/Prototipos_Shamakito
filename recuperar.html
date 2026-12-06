@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recuperar Contraseña — Shamakito | Arte y diversión en madera</title>
+    <meta
+      name="description"
+      content="Restablece la contraseña de tu cuenta Shamakito en tres sencillos pasos."
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body class="login-page-body">
+    <main class="login-split-container">
+      <!-- Left Column: Brand & Display Title -->
+      <div class="login-brand-col">
+        <a href="index.html" class="login-logo">
+          <img
+            src="assets/img/logo.png"
+            alt="Shamakito — Arte y diversión en madera"
+          />
+        </a>
+        <h2 class="login-display-title">
+          Aprende.<br />
+          Juega.<br />
+          crece.
+        </h2>
+        <p class="login-brand-sub">
+          Recupera el acceso a tu espacio Shamakito de forma rápida y segura.
+        </p>
+      </div>
+
+      <!-- Right Column: 3-Step Password Recovery -->
+      <div class="login-form-col" id="recoverPageFormWrap">
+        <div class="login-form-header">
+          <h1>Recuperar acceso</h1>
+          <p>Restablece tu contraseña en 3 pasos.</p>
+        </div>
+
+        <div class="recover-steps-bar" aria-label="Progreso de recuperación">
+          <span
+            class="recover-step-pill active js-recover-step-pill"
+            data-step="1"
+            >1. Correo</span
+          >
+          <span class="recover-step-pill js-recover-step-pill" data-step="2"
+            >2. Código</span
+          >
+          <span class="recover-step-pill js-recover-step-pill" data-step="3"
+            >3. Nueva clave</span
+          >
+        </div>
+
+        <!-- Step 1: Email -->
+        <form id="recoverStep1Form" class="login-form" novalidate>
+          <div id="recoverEmailCard" class="shk-field-card login-field-card">
+            <label for="recoverEmail" class="shk-field-label"
+              >Correo electrónico registrado</label
+            >
+            <div class="shk-input-box">
+              <input
+                type="email"
+                id="recoverEmail"
+                name="email"
+                autocomplete="email"
+                placeholder="nombre@correo.com"
+                aria-describedby="recoverEmailError"
+                required
+              />
+            </div>
+            <p
+              id="recoverEmailError"
+              class="shk-error-msg"
+              aria-live="polite"
+              hidden
+            ></p>
+          </div>
+
+          <div
+            id="recoverStep1Status"
+            class="login-form-notice"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+
+          <button type="submit" class="login-submit-btn">
+            Enviar código de verificación
+          </button>
+        </form>
+
+        <!-- Step 2: 6-digit Code -->
+        <form id="recoverStep2Form" class="login-form" novalidate hidden>
+          <div class="login-form-notice" role="status" aria-live="polite">
+            Si el correo está registrado, te enviamos un código
+          </div>
+
+          <div
+            id="recoverDemoCodeBox"
+            class="recover-code-demo-box"
+            role="note"
+          ></div>
+
+          <div id="recoverCodeCard" class="shk-field-card login-field-card">
+            <label for="recoverCode" class="shk-field-label"
+              >Código de 6 dígitos</label
+            >
+            <div class="shk-input-box">
+              <input
+                type="text"
+                id="recoverCode"
+                name="code"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="Ej. 123456"
+                aria-describedby="recoverCodeError"
+                required
+              />
+            </div>
+            <p
+              id="recoverCodeError"
+              class="shk-error-msg"
+              aria-live="polite"
+              hidden
+            ></p>
+          </div>
+
+          <div class="recover-resend-row">
+            <button
+              type="button"
+              id="resendCodeBtn"
+              class="recover-resend-btn"
+              disabled
+            >
+              Reenviar código (30 s)
+            </button>
+          </div>
+
+          <button type="submit" class="login-submit-btn">
+            Verificar código
+          </button>
+        </form>
+
+        <!-- Step 3: New Password -->
+        <form id="recoverStep3Form" class="login-form" novalidate hidden>
+          <div id="recoverNewPassCard" class="shk-field-card login-field-card">
+            <label for="recoverNewPass" class="shk-field-label"
+              >Nueva contraseña</label
+            >
+            <div class="shk-input-box">
+              <input
+                type="password"
+                id="recoverNewPass"
+                name="newPassword"
+                autocomplete="new-password"
+                placeholder="Mínimo 8 caracteres, letra y número"
+                aria-describedby="recoverPasswordStrength recoverNewPassError"
+                required
+              />
+              <button
+                type="button"
+                id="toggleRecoverPassBtn"
+                class="password-toggle-btn"
+                aria-label="Mostrar contraseña"
+                aria-pressed="false"
+              >
+                <svg
+                  class="icon-svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            <div
+              id="recoverPasswordStrength"
+              class="password-strength-wrap"
+              data-level="0"
+              aria-live="polite"
+            >
+              <div class="password-strength-bars" aria-hidden="true">
+                <span class="password-strength-bar"></span>
+                <span class="password-strength-bar"></span>
+                <span class="password-strength-bar"></span>
+              </div>
+              <span class="password-strength-text js-strength-text"
+                >Mínimo 8 caracteres, al menos una letra y un número.</span
+              >
+            </div>
+            <p
+              id="recoverNewPassError"
+              class="shk-error-msg"
+              aria-live="polite"
+              hidden
+            ></p>
+          </div>
+
+          <div id="recoverConfirmPassCard" class="shk-field-card login-field-card">
+            <label for="recoverConfirmPass" class="shk-field-label"
+              >Confirmar nueva contraseña</label
+            >
+            <div class="shk-input-box">
+              <input
+                type="password"
+                id="recoverConfirmPass"
+                name="confirmPassword"
+                autocomplete="new-password"
+                placeholder="Repite la nueva contraseña"
+                aria-describedby="recoverConfirmPassError"
+                required
+              />
+              <button
+                type="button"
+                id="toggleRecoverConfirmBtn"
+                class="password-toggle-btn"
+                aria-label="Mostrar contraseña"
+                aria-pressed="false"
+              >
+                <svg
+                  class="icon-svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            <p
+              id="recoverConfirmPassError"
+              class="shk-error-msg"
+              aria-live="polite"
+              hidden
+            ></p>
+          </div>
+
+          <button type="submit" class="login-submit-btn">
+            Guardar nueva contraseña
+          </button>
+        </form>
+
+        <p class="register-prompt" style="margin-top: 18px">
+          <a href="login.html">← Volver a iniciar sesión</a>
+        </p>
+      </div>
+    </main>
+
+    <script src="js/app.js"></script>
+  </body>
+</html>

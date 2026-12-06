@@ -356,9 +356,8 @@
               >
               <span>Envío S/. 0.00</span>
             </div>
-            <p>
-              Tu dirección principal en Miraflores califica para entrega
-              gratuita en 24–48 horas.
+            <p id="direccionesHeroNote">
+              Administra tus puntos de entrega registrados en tu cuenta Shamakito.
             </p>
             <a
               href="checkout.html"
@@ -530,214 +529,7 @@
 
           <!-- Main Direcciones Content -->
           <div class="profile-main">
-            <!-- Interactive Collapsible Saved Address Box (Frame 3 / image14.png / image24.png) -->
-            <section class="personal-data-card">
-              <div class="personal-card-top">
-                <div>
-                  <h2 style="font-size: 24px; font-weight: 700">
-                    Selector de dirección guardada
-                  </h2>
-                  <p style="font-size: 13px; color: var(--text-secondary)">
-                    Componente interactivo de caja contraíble (estados Closed y
-                    Open con transición de 300ms).
-                  </p>
-                </div>
-                <span class="cat-pill-tag">CAJA CONTRAÍBLE</span>
-              </div>
-
-              <div
-                style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px"
-                class="personal-fields-grid"
-              >
-                <!-- Box 1: Starts Closed -->
-                <div class="collapsible-address-box js-address-box">
-                  <button
-                    type="button"
-                    class="address-box-trigger js-address-trigger"
-                    aria-expanded="false"
-                  >
-                    <div class="address-trigger-left">
-                      <span class="address-pin-icon"
-                        ><svg
-                          class="icon-svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"
-                          />
-                          <circle cx="12" cy="10" r="3" /></svg
-                      ></span>
-                      <div>
-                        <small
-                          class="address-state-caption js-address-state-caption"
-                          >Closed · Dirección guardada</small
-                        >
-                        <strong class="address-trigger-title js-address-title"
-                          >Casa</strong
-                        >
-                        <span class="address-trigger-sub js-address-sub"
-                          >Av. Los Álamos 123, dpto. 201 · Demostrativa</span
-                        >
-                      </div>
-                    </div>
-                    <span class="address-chevron-btn" aria-hidden="true"
-                      ><svg
-                        class="icon-svg"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="6 9 12 15 18 9" /></svg
-                    ></span>
-                  </button>
-                  <div class="address-box-dropdown">
-                    <div class="address-option-list">
-                      <button
-                        type="button"
-                        class="address-option-item selected js-address-option"
-                        data-label="Casa"
-                        data-address="Av. Los Álamos 123, dpto. 201 · Demostrativa"
-                      >
-                        <span
-                          ><svg
-                            class="icon-svg"
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                          >
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                          <span
-                            >Casa · Miraflores, Lima · Seleccionada</span
-                          ></span
-                        >
-                      </button>
-                      <button
-                        type="button"
-                        class="address-option-item add-new js-address-option"
-                      >
-                        <span>+ Usar otra dirección</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Box 2: Starts Open (Matches Frame 3 right side) -->
-                <div class="collapsible-address-box open js-address-box">
-                  <button
-                    type="button"
-                    class="address-box-trigger js-address-trigger"
-                    aria-expanded="true"
-                  >
-                    <div class="address-trigger-left">
-                      <span class="address-pin-icon"
-                        ><svg
-                          class="icon-svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"
-                          />
-                          <circle cx="12" cy="10" r="3" /></svg
-                      ></span>
-                      <div>
-                        <small
-                          class="address-state-caption js-address-state-caption"
-                          >Open · Dirección guardada</small
-                        >
-                        <strong class="address-trigger-title js-address-title"
-                          >Casa</strong
-                        >
-                        <span class="address-trigger-sub js-address-sub"
-                          >Av. Los Álamos 123, dpto. 201 · Demostrativa</span
-                        >
-                      </div>
-                    </div>
-                    <span class="address-chevron-btn" aria-hidden="true"
-                      ><svg
-                        class="icon-svg"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="6 9 12 15 18 9" /></svg
-                    ></span>
-                  </button>
-                  <div class="address-box-dropdown">
-                    <div class="address-option-list">
-                      <button
-                        type="button"
-                        class="address-option-item selected js-address-option"
-                        data-label="Casa"
-                        data-address="Av. Los Álamos 123, dpto. 201 · Demostrativa"
-                      >
-                        <span
-                          ><svg
-                            class="icon-svg"
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                          >
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                          <span
-                            >Casa · Miraflores, Lima · Seleccionada</span
-                          ></span
-                        >
-                      </button>
-                      <button
-                        type="button"
-                        class="address-option-item add-new js-address-option"
-                      >
-                        <span>+ Usar otra dirección</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <!-- Saved Address Cards -->
+            <!-- Saved Address Cards (Rendered dynamically from user.direcciones) -->
             <section class="personal-data-card">
               <div class="personal-card-top">
                 <div>
@@ -745,166 +537,28 @@
                     Libreta de direcciones
                   </h2>
                   <p style="font-size: 13px; color: var(--text-secondary)">
-                    Tus direcciones verificadas para envíos a domicilio.
+                    Tus direcciones guardadas para envíos a domicilio.
                   </p>
                 </div>
                 <button
                   type="button"
+                  id="scrollNewAddressBtn"
                   class="btn btn-cta btn-sm"
-                  onclick="
-                    document
-                      .getElementById('newAddressSection')
-                      .scrollIntoView({ behavior: 'smooth' })
-                  "
                 >
                   + Agregar dirección
                 </button>
               </div>
 
-              <div class="personal-fields-grid">
-                <div class="shk-field-card state-focus">
-                  <div
-                    style="
-                      display: flex;
-                      justify-content: space-between;
-                      align-items: center;
-                      margin-bottom: 6px;
-                    "
-                  >
-                    <strong
-                      style="font-family: var(--font-heading); font-size: 17px"
-                      ><svg
-                        class="icon-svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"
-                        />
-                        <circle cx="12" cy="10" r="3" />
-                      </svg>
-                      Casa (Predeterminada)</strong
-                    >
-                    <span class="shk-valid-pill"
-                      ><svg
-                        class="icon-svg"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <span>Seleccionada</span></span
-                    >
-                  </div>
-                  <p
-                    style="
-                      font-size: 14px;
-                      color: var(--text-primary);
-                      margin-bottom: 4px;
-                    "
-                  >
-                    Av. Los Álamos 123, dpto. 201
-                  </p>
-                  <p style="font-size: 13px; color: var(--text-secondary)">
-                    Miraflores, Lima · Referencia: Frente al parque Reducto
-                  </p>
-                  <p
-                    style="
-                      font-size: 12px;
-                      color: var(--text-muted);
-                      margin-top: 8px;
-                    "
-                  >
-                    Recibe: Fabricio Cabrera Medina (+51 999 888 777)
-                  </p>
-                </div>
-
-                <div class="shk-field-card">
-                  <div
-                    style="
-                      display: flex;
-                      justify-content: space-between;
-                      align-items: center;
-                      margin-bottom: 6px;
-                    "
-                  >
-                    <strong
-                      style="font-family: var(--font-heading); font-size: 17px"
-                      ><svg
-                        class="icon-svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <rect
-                          x="4"
-                          y="2"
-                          width="16"
-                          height="20"
-                          rx="2"
-                          ry="2"
-                        />
-                        <line x1="9" y1="6" x2="9.01" y2="6" />
-                        <line x1="15" y1="6" x2="15.01" y2="6" />
-                        <line x1="9" y1="10" x2="9.01" y2="10" />
-                        <line x1="15" y1="10" x2="15.01" y2="10" />
-                        <line x1="9" y1="14" x2="9.01" y2="14" />
-                        <line x1="15" y1="14" x2="15.01" y2="14" />
-                        <path d="M9 22v-4h6v4" />
-                      </svg>
-                      Taller / Oficina</strong
-                    >
-                    <span class="cat-pill-tag">Alternativa</span>
-                  </div>
-                  <p
-                    style="
-                      font-size: 14px;
-                      color: var(--text-primary);
-                      margin-bottom: 4px;
-                    "
-                  >
-                    Av. Conquistadores 450, oficina 302
-                  </p>
-                  <p style="font-size: 13px; color: var(--text-secondary)">
-                    San Isidro, Lima · Recepción de lunes a viernes (9am – 6pm)
-                  </p>
-                  <p
-                    style="
-                      font-size: 12px;
-                      color: var(--text-muted);
-                      margin-top: 8px;
-                    "
-                  >
-                    Recibe: Fabricio Cabrera Medina (+51 999 888 777)
-                  </p>
-                </div>
-              </div>
+              <div
+                class="personal-fields-grid"
+                id="addressesListGrid"
+              ></div>
             </section>
 
             <!-- Add New Address Form -->
             <section class="personal-data-card" id="newAddressSection">
               <h2 style="font-size: 22px; font-weight: 700; margin-bottom: 4px">
-                + Usar otra dirección
+                + Agregar nueva dirección
               </h2>
               <p
                 style="
@@ -916,42 +570,55 @@
                 Registra un nuevo destino para tus compras Montessori.
               </p>
 
-              <form
-                class="personal-fields-grid"
-                onsubmit="
-                  showToast('Nueva dirección guardada en tu libreta');
-                  return false;
-                "
-              >
+              <form id="newAddressForm" class="personal-fields-grid">
                 <div class="shk-field-card">
-                  <label class="shk-field-label">Alias de la dirección</label>
+                  <label class="shk-field-label" for="dirAliasInput"
+                    >Etiqueta o alias</label
+                  >
                   <div class="shk-input-box">
                     <input
                       type="text"
-                      placeholder="Ej. Casa de los abuelos"
+                      id="dirAliasInput"
+                      placeholder="Ej. Casa u Oficina"
                       required
                     />
                   </div>
                 </div>
                 <div class="shk-field-card">
-                  <label class="shk-field-label">Distrito y Provincia</label>
+                  <label class="shk-field-label" for="dirDistritoInput"
+                    >Distrito y ciudad</label
+                  >
                   <div class="shk-input-box">
                     <input
                       type="text"
+                      id="dirDistritoInput"
                       placeholder="Ej. Barranco, Lima"
                       required
                     />
                   </div>
                 </div>
                 <div class="shk-field-card" style="grid-column: 1 / -1">
-                  <label class="shk-field-label"
-                    >Dirección completa y número de departamento</label
+                  <label class="shk-field-label" for="dirDireccionInput"
+                    >Dirección exacta</label
                   >
                   <div class="shk-input-box">
                     <input
                       type="text"
-                      placeholder="Av. / Calle / Jr., número, interior y referencia"
+                      id="dirDireccionInput"
+                      placeholder="Av. / Calle / Jr., número y dpto."
                       required
+                    />
+                  </div>
+                </div>
+                <div class="shk-field-card" style="grid-column: 1 / -1">
+                  <label class="shk-field-label" for="dirReferenciaInput"
+                    >Referencia</label
+                  >
+                  <div class="shk-input-box">
+                    <input
+                      type="text"
+                      id="dirReferenciaInput"
+                      placeholder="Ej. Frente al parque, timbre 201"
                     />
                   </div>
                 </div>

@@ -355,14 +355,14 @@
                 </svg>
                 Familia exploradora</span
               >
-              <span>680 puntos</span>
+              <span id="profilePointsText">0 puntos</span>
             </div>
-            <p>Te faltan 120 puntos para desbloquear un cupón de S/. 30.</p>
+            <p id="profilePointsGoalText">Te faltan 800 puntos para desbloquear un cupón de S/ 30.</p>
             <div class="shipping-progress-track">
-              <div class="shipping-progress-fill" style="width: 85%"></div>
+              <div class="shipping-progress-fill" id="profilePointsBar" style="width: 0%"></div>
             </div>
-            <div class="shipping-unlocked" style="color: var(--text-primary)">
-              85% del camino completado
+            <div class="shipping-unlocked" id="profilePointsPct" style="color: var(--text-primary)">
+              0% del camino completado
             </div>
           </div>
         </div>
@@ -552,9 +552,9 @@
                   </svg>
                 </div>
                 <div>
-                  <div class="kpi-num">12</div>
+                  <div class="kpi-num" id="profileKpiOrders">0</div>
                   <div class="kpi-label">Pedidos realizados</div>
-                  <div class="kpi-sub">3 en los últimos 90 días</div>
+                  <div class="kpi-sub" id="profileKpiOrdersSub">Aún sin compras</div>
                 </div>
               </div>
               <div class="kpi-card">
@@ -577,9 +577,9 @@
                   </svg>
                 </div>
                 <div>
-                  <div class="kpi-num">8</div>
+                  <div class="kpi-num" id="profileKpiFavs">0</div>
                   <div class="kpi-label">Productos favoritos</div>
-                  <div class="kpi-sub">2 con descuento hoy</div>
+                  <div class="kpi-sub" id="profileKpiFavsSub">Guarda tus preferidos</div>
                 </div>
               </div>
               <div class="kpi-card">
@@ -601,9 +601,9 @@
                   </svg>
                 </div>
                 <div>
-                  <div class="kpi-num">S/. 1,248</div>
+                  <div class="kpi-num" id="profileKpiSpent">S/ 0.00</div>
                   <div class="kpi-label">Gasto acumulado</div>
-                  <div class="kpi-sub">Desde enero de 2025</div>
+                  <div class="kpi-sub" id="profileKpiSpentSub">Tu resumen de compras</div>
                 </div>
               </div>
             </div>
@@ -758,178 +758,7 @@
                 >
               </div>
 
-              <div class="orders-list">
-                <article class="order-row-card">
-                  <div class="order-thumb">
-                    <img
-                      src="assets/img/prod-caja-encaje.jpg"
-                      alt="Caja de encaje"
-                    />
-                  </div>
-                  <div>
-                    <strong
-                      style="font-family: var(--font-heading); font-size: 14px"
-                      >#SHK-1048</strong
-                    >
-                    <div style="font-size: 12px; color: var(--text-secondary)">
-                      Caja de encaje + 1 producto
-                    </div>
-                  </div>
-                  <div>
-                    <small
-                      style="
-                        display: block;
-                        font-size: 10px;
-                        color: var(--text-muted);
-                        font-family: var(--font-heading);
-                      "
-                      >FECHA</small
-                    >
-                    <strong
-                      style="font-family: var(--font-heading); font-size: 12px"
-                      >28 sep. 2026</strong
-                    >
-                  </div>
-                  <span class="order-status-pill">Entregado</span>
-                  <strong
-                    style="font-family: var(--font-heading); font-size: 15px"
-                    >S/. 273.00</strong
-                  >
-                  <a
-                    href="producto.html"
-                    class="order-arrow-btn"
-                    aria-label="Ver pedido"
-                    ><svg
-                      class="icon-svg"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                      <polyline points="12 5 19 12 12 19" /></svg
-                  ></a>
-                </article>
-
-                <article class="order-row-card">
-                  <div class="order-thumb">
-                    <img
-                      src="assets/img/prod-carrito-pasajero.jpg"
-                      alt="Carrito pasajero"
-                    />
-                  </div>
-                  <div>
-                    <strong
-                      style="font-family: var(--font-heading); font-size: 14px"
-                      >#SHK-1029</strong
-                    >
-                    <div style="font-size: 12px; color: var(--text-secondary)">
-                      Carrito pasajero
-                    </div>
-                  </div>
-                  <div>
-                    <small
-                      style="
-                        display: block;
-                        font-size: 10px;
-                        color: var(--text-muted);
-                        font-family: var(--font-heading);
-                      "
-                      >FECHA</small
-                    >
-                    <strong
-                      style="font-family: var(--font-heading); font-size: 12px"
-                      >12 sep. 2026</strong
-                    >
-                  </div>
-                  <span class="order-status-pill in-transit">En camino</span>
-                  <strong
-                    style="font-family: var(--font-heading); font-size: 15px"
-                    >S/. 45.00</strong
-                  >
-                  <a
-                    href="producto.html?id=carrito-pasajero"
-                    class="order-arrow-btn"
-                    aria-label="Ver pedido"
-                    ><svg
-                      class="icon-svg"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                      <polyline points="12 5 19 12 12 19" /></svg
-                  ></a>
-                </article>
-
-                <article class="order-row-card">
-                  <div class="order-thumb">
-                    <img
-                      src="assets/img/prod-bloques-colores.jpg"
-                      alt="Bloques de colores"
-                    />
-                  </div>
-                  <div>
-                    <strong
-                      style="font-family: var(--font-heading); font-size: 14px"
-                      >#SHK-0984</strong
-                    >
-                    <div style="font-size: 12px; color: var(--text-secondary)">
-                      Bloques de colores
-                    </div>
-                  </div>
-                  <div>
-                    <small
-                      style="
-                        display: block;
-                        font-size: 10px;
-                        color: var(--text-muted);
-                        font-family: var(--font-heading);
-                      "
-                      >FECHA</small
-                    >
-                    <strong
-                      style="font-family: var(--font-heading); font-size: 12px"
-                      >19 ago. 2026</strong
-                    >
-                  </div>
-                  <span class="order-status-pill">Entregado</span>
-                  <strong
-                    style="font-family: var(--font-heading); font-size: 15px"
-                    >S/. 280.00</strong
-                  >
-                  <a
-                    href="producto.html?id=bloques-de-colores"
-                    class="order-arrow-btn"
-                    aria-label="Ver pedido"
-                    ><svg
-                      class="icon-svg"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                      <polyline points="12 5 19 12 12 19" /></svg
-                  ></a>
-                </article>
-              </div>
+              <div class="orders-list" id="profileRecentOrdersList"></div>
             </section>
 
             <!-- Favorites -->
@@ -941,158 +770,7 @@
                 >
               </div>
 
-              <div class="favorites-3-grid">
-                <article class="product-card">
-                  <div class="product-thumb-wrap">
-                    <button
-                      type="button"
-                      class="fav-btn active js-fav-toggle"
-                      aria-label="Quitar de favoritos"
-                    >
-                      <svg
-                        class="icon-svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-                        />
-                      </svg>
-                    </button>
-                    <a href="producto.html">
-                      <img
-                        src="assets/img/prod-caja-encaje.jpg"
-                        alt="CAJA DE ENCAJE"
-                      />
-                    </a>
-                  </div>
-                  <div class="product-body">
-                    <span class="product-cat">Juguetes Didácticos</span>
-                    <h3 class="product-title">
-                      <a href="producto.html">CAJA DE ENCAJE</a>
-                    </h3>
-                    <div class="product-footer">
-                      <span class="product-price">S/. 250.00</span>
-                      <button
-                        type="button"
-                        class="btn btn-cta btn-sm js-add-to-cart"
-                        data-id="caja-de-encaje"
-                      >
-                        + Carrito
-                      </button>
-                    </div>
-                  </div>
-                </article>
-
-                <article class="product-card">
-                  <div class="product-thumb-wrap">
-                    <button
-                      type="button"
-                      class="fav-btn active js-fav-toggle"
-                      aria-label="Quitar de favoritos"
-                    >
-                      <svg
-                        class="icon-svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-                        />
-                      </svg>
-                    </button>
-                    <a href="producto.html?id=carrito-pasajero">
-                      <img
-                        src="assets/img/prod-carrito-pasajero.jpg"
-                        alt="CARRITO PASAJERO"
-                      />
-                    </a>
-                  </div>
-                  <div class="product-body">
-                    <span class="product-cat">Juguetes Didácticos</span>
-                    <h3 class="product-title">
-                      <a href="producto.html?id=carrito-pasajero"
-                        >CARRITO PASAJERO</a
-                      >
-                    </h3>
-                    <div class="product-footer">
-                      <span class="product-price">S/. 45.00</span>
-                      <button
-                        type="button"
-                        class="btn btn-cta btn-sm js-add-to-cart"
-                        data-id="carrito-pasajero"
-                      >
-                        + Carrito
-                      </button>
-                    </div>
-                  </div>
-                </article>
-
-                <article class="product-card">
-                  <div class="product-thumb-wrap">
-                    <button
-                      type="button"
-                      class="fav-btn active js-fav-toggle"
-                      aria-label="Quitar de favoritos"
-                    >
-                      <svg
-                        class="icon-svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-                        />
-                      </svg>
-                    </button>
-                    <a href="producto.html?id=bloques-de-colores">
-                      <img
-                        src="assets/img/prod-bloques-colores.jpg"
-                        alt="BLOQUES DE COLORES"
-                      />
-                    </a>
-                  </div>
-                  <div class="product-body">
-                    <span class="product-cat">Juguetes Didácticos</span>
-                    <h3 class="product-title">
-                      <a href="producto.html?id=bloques-de-colores"
-                        >BLOQUES DE COLORES</a
-                      >
-                    </h3>
-                    <div class="product-footer">
-                      <span class="product-price">S/. 280.00</span>
-                      <button
-                        type="button"
-                        class="btn btn-cta btn-sm js-add-to-cart"
-                        data-id="bloques-de-colores"
-                      >
-                        + Carrito
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              </div>
+              <div class="favorites-3-grid" id="profileFavoritesPreviewGrid"></div>
             </section>
           </div>
         </div>
