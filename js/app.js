@@ -219,6 +219,7 @@ const PRIVATE_PAGES = [
     "checkout.html",
     "pedido-confirmado.html",
     "bienvenida.html",
+    "admin.html",
 ];
 
 const ALLOWED_REDIRECT_PAGES = [
@@ -235,7 +236,64 @@ const ALLOWED_REDIRECT_PAGES = [
     "design-system.html",
     "pedido-confirmado.html",
     "bienvenida.html",
+    "admin.html",
 ];
+
+/* Agencias de transporte: Shamakito no tiene flota propia. Despacha con
+   agencias externas y comparte el código de seguimiento que ellas entregan. */
+const COURIERS = {
+    shalom: {
+        id: "shalom",
+        nombre: "Shalom",
+        url: "https://shalom.com.pe/",
+        ayuda: "En la web de Shalom entra a «Rastrea tu envío» y escribe este código.",
+    },
+    olva: {
+        id: "olva",
+        nombre: "Olva Courier",
+        url: "https://www.olvacourier.com/",
+        ayuda: "En la web de Olva Courier entra a «Rastrea tu envío» y escribe este código.",
+    },
+};
+const AGENCY_CITIES = [
+    "Arequipa",
+    "Cajamarca",
+    "Chiclayo",
+    "Chimbote",
+    "Cusco",
+    "Huancayo",
+    "Ica",
+    "Lima",
+    "Piura",
+    "Trujillo",
+];
+const SHIPPING_ORIGIN_CITY = "Lima";
+const COURIER_SEED_FLAG_KEY = "shamakito_courier_seed_v1";
+
+function getCourier(id) {
+    return COURIERS[id] || null;
+}
+
+function shkEscape(value) {
+    return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function isAdminUser(user) {
+    return Boolean(user && user.rol === "admin");
+}
+
+function isCourierShipping(order) {
+    return Boolean(
+        order &&
+            (order.metodoEnvio === "Recojo en agencia" ||
+                order.metodoEnvio === "Envío a domicilio"),
+    );
+}
 
 /* ==========================================================================
    SESSION & USER UTILITIES (FASE 1 — Simulación solo front en localStorage)
@@ -333,6 +391,29 @@ function seedDemoUser() {
             },
         ],
         favoritos: [...DEFAULT_FAVS],
+    });
+    saveUsers(users);
+}
+
+function seedAdminUser() {
+    const users = getUsers();
+    const exists = users.some(
+        (u) =>
+            u &&
+            typeof u.email === "string" &&
+            u.email.trim().toLowerCase() === "admin@shamakito.pe",
+    );
+    if (exists) return;
+    users.push({
+        id: "usr-admin-shamakito",
+        nombre: "Equipo Shamakito",
+        email: "admin@shamakito.pe",
+        // SIMULACIÓN SOLO FRONT: cuenta de administración de prueba.
+        password: "Admin1234",
+        rol: "admin",
+        creado: "2025-01-02T10:00:00.000Z",
+        direcciones: [],
+        favoritos: [],
     });
     saveUsers(users);
 }
@@ -463,6 +544,11 @@ function requireAuth() {
             }
             const redirectUrl = `login.html?redirect=${encodeURIComponent(getCurrentRelativeUrl())}`;
             window.location.replace(redirectUrl);
+            return false;
+        }
+        if (page === "admin.html" && !isAdminUser(getCurrentUser())) {
+            document.documentElement.style.visibility = "hidden";
+            window.location.replace("perfil.html");
             return false;
         }
         document.documentElement.style.visibility = "";
@@ -625,6 +711,223 @@ function seedDemoOrders() {
     saveOrders(demoOrders);
 }
 
+/* Datos de ejemplo del flujo con agencias (se aplican una sola vez). Completa los
+   pedidos del cliente demo con su agencia y código, y agrega pedidos de otros
+   clientes para que el panel del administrador tenga casos que gestionar. */
+function seedCourierDemoData() {
+    try {
+        if (localStorage.getItem(COURIER_SEED_FLAG_KEY)) return;
+    } catch (e) {
+        return;
+    }
+    const orders = getOrders();
+    const patch = {
+        "SHK-1048": {
+            courier: "shalom",
+            tracking: {
+                codigo: "SHL-60821447",
+                registrado: "2026-09-27T10:00:00.000Z",
+                eventos: [
+                    { fecha: "2026-09-27T10:00:00.000Z", detalle: "Recibido en la agencia de origen · Lima" },
+                    { fecha: "2026-09-27T18:30:00.000Z", detalle: "En tránsito hacia Miraflores, Lima" },
+                    { fecha: "2026-09-28T09:10:00.000Z", detalle: "En reparto" },
+                    { fecha: "2026-09-28T11:20:00.000Z", detalle: "Entregado en el domicilio" },
+                ],
+            },
+        },
+        "SHK-1029": {
+            courier: "olva",
+            tracking: {
+                codigo: "OLV-74519306",
+                registrado: "2026-09-12T09:15:00.000Z",
+                eventos: [
+                    { fecha: "2026-09-12T09:15:00.000Z", detalle: "Recibido en la agencia de origen · Lima" },
+                    { fecha: "2026-09-12T20:40:00.000Z", detalle: "En tránsito hacia Miraflores, Lima" },
+                ],
+            },
+        },
+        "SHK-0984": {
+            courier: "olva",
+            tracking: {
+                codigo: "OLV-71230458",
+                registrado: "2026-08-18T11:00:00.000Z",
+                eventos: [
+                    { fecha: "2026-08-18T11:00:00.000Z", detalle: "Recibido en la agencia de origen · Lima" },
+                    { fecha: "2026-08-18T19:00:00.000Z", detalle: "En tránsito hacia Miraflores, Lima" },
+                    { fecha: "2026-08-19T09:30:00.000Z", detalle: "En reparto" },
+                    { fecha: "2026-08-19T14:40:00.000Z", detalle: "Entregado en el domicilio" },
+                ],
+            },
+        },
+    };
+    orders.forEach((o) => {
+        if (o && patch[o.codigo] && !o.tracking) {
+            o.courier = patch[o.codigo].courier;
+            o.tracking = patch[o.codigo].tracking;
+        }
+    });
+
+    const otherCustomers = [
+        {
+            codigo: "SHK-1063",
+            userId: "usr-cliente-maria",
+            cliente: { nombre: "María Paredes Ruiz", email: "maria.paredes@correo.pe", telefono: "+51 978 112 450" },
+            fecha: "2026-10-03T16:05:00.000Z",
+            items: [
+                { id: "tablero-de-formas", qty: 1, precio: 95.0 },
+                { id: "sonajero", qty: 2, precio: 23.0 },
+            ],
+            subtotal: 141.0,
+            descuento: 0,
+            cupon: null,
+            envio: 0,
+            total: 141.0,
+            direccion: "Agencia Shalom · Sucursal por confirmar · Trujillo",
+            distrito: "Trujillo",
+            metodoEnvio: "Recojo en agencia",
+            courier: "shalom",
+            agencia: { ciudad: "Trujillo", sucursal: "" },
+            dniRecoge: "45871236",
+            metodoPago: "Yape / Plin",
+            estado: "preparacion",
+            historial: [{ estado: "preparacion", fecha: "2026-10-03T16:05:00.000Z" }],
+            tracking: null,
+        },
+        {
+            codigo: "SHK-1058",
+            userId: "usr-cliente-jose",
+            cliente: { nombre: "José Quispe Lozano", email: "jose.quispe@correo.pe", telefono: "+51 945 330 128" },
+            fecha: "2026-09-30T10:20:00.000Z",
+            items: [{ id: "torre-de-argollas", qty: 1, precio: 85.0 }],
+            subtotal: 85.0,
+            descuento: 0,
+            cupon: null,
+            envio: 10,
+            total: 95.0,
+            direccion: "Casa · Calle San José 845 · Chiclayo, Lambayeque",
+            distrito: "Chiclayo, Lambayeque",
+            metodoEnvio: "Envío a domicilio",
+            courier: "olva",
+            metodoPago: "Tarjeta Visa / MC",
+            estado: "enviados",
+            historial: [
+                { estado: "preparacion", fecha: "2026-09-30T10:20:00.000Z" },
+                { estado: "enviados", fecha: "2026-10-01T09:00:00.000Z" },
+            ],
+            tracking: {
+                codigo: "OLV-75102284",
+                registrado: "2026-10-01T09:00:00.000Z",
+                eventos: [
+                    { fecha: "2026-10-01T09:00:00.000Z", detalle: "Recibido en la agencia de origen · Lima" },
+                ],
+            },
+        },
+    ];
+    otherCustomers.forEach((o) => {
+        if (!orders.some((x) => x && x.codigo === o.codigo)) orders.push(o);
+    });
+    saveOrders(orders);
+    try {
+        localStorage.setItem(COURIER_SEED_FLAG_KEY, "1");
+    } catch (e) {}
+}
+
+/* Pasos de seguimiento que devuelve la API de cada agencia (simulada). */
+function getTrackingSteps(order) {
+    const destino =
+        (order.agencia && order.agencia.ciudad) || order.distrito || "destino";
+    const sucursal =
+        order.agencia && order.agencia.sucursal
+            ? order.agencia.sucursal
+            : `la agencia de ${destino}`;
+    if (order.metodoEnvio === "Recojo en agencia") {
+        return [
+            `Recibido en la agencia de origen · ${SHIPPING_ORIGIN_CITY}`,
+            `En tránsito hacia ${destino}`,
+            `Disponible para recojo en ${sucursal}`,
+            "Recogido por el cliente",
+        ];
+    }
+    return [
+        `Recibido en la agencia de origen · ${SHIPPING_ORIGIN_CITY}`,
+        `En tránsito hacia ${destino}`,
+        "En reparto",
+        "Entregado en el domicilio",
+    ];
+}
+
+function getOrderClient(order) {
+    if (order && order.cliente && order.cliente.nombre) return order.cliente;
+    const u = getUsers().find((x) => x && order && x.id === order.userId);
+    return {
+        nombre: u ? u.nombre : "Cliente",
+        email: u ? u.email : "",
+        telefono: "",
+    };
+}
+
+/* Bloque que ve el cliente: agencia, código para consultar y últimos movimientos. */
+function renderShipmentTrackingMarkup(order) {
+    if (!order || !isCourierShipping(order) || order.estado === "cancelados") {
+        return "";
+    }
+    const courier = getCourier(order.courier);
+    const tracking = order.tracking;
+    if (!tracking || !tracking.codigo) {
+        const quien = courier ? courier.nombre : "la agencia";
+        return `
+            <div class="shipment-box pending">
+                <span class="shipment-icon">${getSvgIcon("truck", 18)}</span>
+                <div>
+                    <strong>Código de seguimiento pendiente</strong>
+                    <p>Cuando dejemos tu paquete en ${shkEscape(quien)} aparecerá aquí su código para que lo consultes en su web.</p>
+                </div>
+            </div>
+        `;
+    }
+    const eventos = Array.isArray(tracking.eventos) ? tracking.eventos.slice().reverse() : [];
+    const last = eventos[0];
+    return `
+        <div class="shipment-box">
+            <span class="shipment-icon">${getSvgIcon("truck", 18)}</span>
+            <div class="shipment-main">
+                <small>Enviado con ${shkEscape(courier ? courier.nombre : "la agencia")}</small>
+                <div class="shipment-code-row">
+                    <span class="shipment-code" aria-label="Código de seguimiento">${shkEscape(tracking.codigo)}</span>
+                    <button type="button" class="cat-link-pill js-copy-tracking" data-code="${shkEscape(tracking.codigo)}">Copiar código</button>
+                    ${
+                        courier
+                            ? `<a class="cat-link-pill shipment-external" href="${courier.url}" target="_blank" rel="noopener noreferrer">Consultar en ${shkEscape(courier.nombre)} <span class="visually-hidden">(se abre en otra pestaña)</span>↗</a>`
+                            : ""
+                    }
+                </div>
+                ${courier ? `<p class="shipment-help">${shkEscape(courier.ayuda)}</p>` : ""}
+                ${
+                    last
+                        ? `<p class="shipment-last"><strong>Último movimiento:</strong> ${shkEscape(last.detalle)} · ${formatOrderDate(last.fecha)}</p>`
+                        : ""
+                }
+            </div>
+        </div>
+    `;
+}
+
+function initTrackingCopyButtons() {
+    if (window._shkCopyBound) return;
+    window._shkCopyBound = true;
+    document.addEventListener("click", (e) => {
+        const btn = e.target.closest(".js-copy-tracking");
+        if (!btn) return;
+        const code = btn.getAttribute("data-code") || "";
+        const done = () => showToast(`Código ${code} copiado`);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(done, done);
+        } else {
+            done();
+        }
+    });
+}
+
 function formatOrderDate(isoString) {
     if (!isoString) return "";
     try {
@@ -656,6 +959,15 @@ function getEstimatedDeliveryText(order) {
     if (!order) return "";
     if (order.metodoEnvio === "Recojo en tienda") {
         return "Disponible para recojo en 24 horas hábiles · Taller Miraflores";
+    }
+    if (order.metodoEnvio === "Recojo en agencia") {
+        const ciudad = (order.agencia && order.agencia.ciudad) || "";
+        const baseA = order.fecha ? new Date(order.fecha) : new Date();
+        const safeA = Number.isNaN(baseA.getTime()) ? new Date() : baseA;
+        const local = ciudad.toLowerCase() === SHIPPING_ORIGIN_CITY.toLowerCase();
+        const minA = formatOrderDate(addBusinessDays(safeA, local ? 1 : 2).toISOString());
+        const maxA = formatOrderDate(addBusinessDays(safeA, local ? 2 : 4).toISOString());
+        return `En la agencia entre ${minA} y ${maxA}`;
     }
     const base = order.fecha ? new Date(order.fecha) : new Date();
     const safeBase = Number.isNaN(base.getTime()) ? new Date() : base;
@@ -693,7 +1005,9 @@ function renderEmptyStateMarkup({
 }
 
 seedDemoUser();
+seedAdminUser();
 seedDemoOrders();
+seedCourierDemoData();
 const AUTH_ALLOWED = requireAuth();
 
 /* ==========================================================================
@@ -1292,26 +1606,17 @@ function renderSessionHeader() {
             ];
             const isAccountPage = accountPages.includes(currentPage);
 
-            const menuWrap = document.createElement("div");
-            menuWrap.className = "user-menu-wrapper js-session-header-slot";
-            menuWrap.innerHTML = `
-                <button
-                    type="button"
-                    class="user-pill user-menu-trigger${isAccountPage ? " active" : ""}"
-                    id="userMenuTrigger"
-                    aria-expanded="false"
-                    aria-haspopup="menu"
-                    aria-controls="userAccountDropdown"
-                >
-                    <span class="user-initial" aria-hidden="true">${initial}</span>
-                    <span>${firstName.toUpperCase()}</span>
-                    <span class="user-caret">${getSvgIcon("chevronDown", 12)}</span>
-                </button>
-                <div class="user-dropdown-menu" id="userAccountDropdown" role="menu" hidden>
-                    <div class="user-dropdown-header">
-                        <strong>${user.nombre}</strong>
-                        <span>${user.email}</span>
-                    </div>
+            const menuItemsHtml = isAdminUser(user)
+                ? `
+                    <a href="admin.html" class="user-dropdown-item${currentPage === "admin.html" ? " active" : ""}" role="menuitem">
+                        ${getSvgIcon("orders", 15)}
+                        <span>Gestión de pedidos</span>
+                    </a>
+                    <a href="catalogo.html" class="user-dropdown-item" role="menuitem">
+                        ${getSvgIcon("bag", 15)}
+                        <span>Ver la tienda</span>
+                    </a>`
+                : `
                     <a href="perfil.html" class="user-dropdown-item${currentPage === "perfil.html" ? " active" : ""}" role="menuitem">
                         ${getSvgIcon("user", 15)}
                         <span>Mi perfil</span>
@@ -1331,7 +1636,29 @@ function renderSessionHeader() {
                     <a href="configuracion.html" class="user-dropdown-item${currentPage === "configuracion.html" ? " active" : ""}" role="menuitem">
                         ${getSvgIcon("settings", 15)}
                         <span>Configuración</span>
-                    </a>
+                    </a>`;
+
+            const menuWrap = document.createElement("div");
+            menuWrap.className = "user-menu-wrapper js-session-header-slot";
+            menuWrap.innerHTML = `
+                <button
+                    type="button"
+                    class="user-pill user-menu-trigger${isAccountPage || currentPage === "admin.html" ? " active" : ""}"
+                    id="userMenuTrigger"
+                    aria-expanded="false"
+                    aria-haspopup="menu"
+                    aria-controls="userAccountDropdown"
+                >
+                    <span class="user-initial" aria-hidden="true">${initial}</span>
+                    <span>${firstName.toUpperCase()}</span>
+                    <span class="user-caret">${getSvgIcon("chevronDown", 12)}</span>
+                </button>
+                <div class="user-dropdown-menu" id="userAccountDropdown" role="menu" hidden>
+                    <div class="user-dropdown-header">
+                        <strong>${user.nombre}</strong>
+                        <span>${user.email}</span>
+                    </div>
+${menuItemsHtml}
                     <div class="user-dropdown-divider" role="separator"></div>
                     <button type="button" class="user-dropdown-item user-dropdown-logout js-logout-action" role="menuitem">
                         ${getSvgIcon("logout", 15)}
@@ -2500,6 +2827,27 @@ function initCheckoutPage() {
     const shippingDomicilioSub = document.getElementById("shippingDomicilioSub");
     const paymentGroup = document.getElementById("checkoutPaymentGroup");
     const paymentCardNote = document.getElementById("checkoutPaymentCardNote");
+    const shippingAgenciaSub = document.getElementById("shippingAgenciaSub");
+    const agencyFields = document.getElementById("checkoutAgencyFields");
+    const agencyCitySelect = document.getElementById("agencyCitySelect");
+    const agencyCityError = document.getElementById("agencyCityError");
+    const agencyBranchInput = document.getElementById("agencyBranchInput");
+    const agencyDniInput = document.getElementById("agencyDniInput");
+    const agencyDniError = document.getElementById("agencyDniError");
+    const addressPanel = addressBox
+        ? addressBox.closest(".checkout-panel")
+        : newAddressForm
+          ? newAddressForm.closest(".checkout-panel")
+          : null;
+
+    if (agencyCitySelect && agencyCitySelect.options.length <= 1) {
+        AGENCY_CITIES.forEach((city) => {
+            const opt = document.createElement("option");
+            opt.value = city;
+            opt.textContent = city;
+            agencyCitySelect.appendChild(opt);
+        });
+    }
 
     const cart = getCart();
     const coupon = getCoupon();
@@ -2568,13 +2916,14 @@ function initCheckoutPage() {
         const isEmpty = cart.length === 0;
         const domicilioCost = !isEmpty && subtotal < 100 ? 10 : 0;
         const envio = isEmpty ? 0 : shippingMethod === "recojo" ? 0 : domicilioCost;
+        const costText = subtotal >= 100 ? "S/ 0.00 (Gratis)" : "S/ 10.00";
         const total = isEmpty ? 0 : Math.max(0, subtotal - discount + envio);
 
         if (shippingDomicilioSub) {
-            shippingDomicilioSub.textContent =
-                subtotal >= 100
-                    ? "S/ 0.00 (Gratis) · Lima 1–2 días, provincias 3–5 días"
-                    : "S/ 10.00 · Lima 1–2 días, provincias 3–5 días";
+            shippingDomicilioSub.textContent = `${costText} · Lo lleva la agencia a tu casa`;
+        }
+        if (shippingAgenciaSub) {
+            shippingAgenciaSub.textContent = `${costText} · Shalom u Olva en tu ciudad`;
         }
 
         if (checkoutSubtotalEl) {
@@ -2582,7 +2931,11 @@ function initCheckoutPage() {
         }
         if (checkoutShippingLabelEl) {
             checkoutShippingLabelEl.textContent =
-                shippingMethod === "recojo" ? "Recojo en tienda" : "Envío a domicilio";
+                shippingMethod === "recojo"
+                    ? "Recojo en tienda"
+                    : shippingMethod === "agencia"
+                      ? "Recojo en agencia"
+                      : "Envío a domicilio";
         }
         if (checkoutShippingValEl) {
             checkoutShippingValEl.textContent =
@@ -2701,7 +3054,56 @@ function initCheckoutPage() {
             const card = e.target.closest(".js-selector-card");
             if (!card || card.classList.contains("disabled")) return;
             shippingMethod = card.getAttribute("data-shipping") || "domicilio";
+            updateShippingPanels();
             updateCheckoutTotals();
+        });
+    }
+
+    function updateShippingPanels() {
+        if (agencyFields) agencyFields.hidden = shippingMethod !== "agencia";
+        if (addressPanel) addressPanel.hidden = shippingMethod !== "domicilio";
+    }
+    updateShippingPanels();
+
+    function setAgencyError(inputEl, errEl, message) {
+        const card = inputEl ? inputEl.closest(".shk-field-card") : null;
+        if (card) {
+            card.classList.remove("state-focus", "state-success", "state-error");
+            card.classList.add(message ? "state-error" : "state-success");
+        }
+        if (inputEl) inputEl.setAttribute("aria-invalid", message ? "true" : "false");
+        if (errEl) {
+            errEl.textContent = message || "";
+            errEl.hidden = !message;
+        }
+        return !message;
+    }
+
+    function validateAgencyCity() {
+        return setAgencyError(
+            agencyCitySelect,
+            agencyCityError,
+            agencyCitySelect && agencyCitySelect.value ? "" : "Elige la ciudad donde recogerás tu pedido.",
+        );
+    }
+
+    function validateAgencyDni() {
+        const val = agencyDniInput ? agencyDniInput.value.trim() : "";
+        return setAgencyError(
+            agencyDniInput,
+            agencyDniError,
+            /^\d{8}$/.test(val) ? "" : "Ingresa un DNI de 8 dígitos. La agencia lo pide al entregar.",
+        );
+    }
+
+    if (agencyCitySelect) agencyCitySelect.addEventListener("change", validateAgencyCity);
+    if (agencyDniInput) {
+        agencyDniInput.addEventListener("input", () => {
+            agencyDniInput.value = agencyDniInput.value.replace(/\D/g, "").slice(0, 8);
+            if (agencyDniInput.value.length === 8) validateAgencyDni();
+        });
+        agencyDniInput.addEventListener("blur", () => {
+            if (agencyDniInput.value) validateAgencyDni();
         });
     }
 
@@ -2800,6 +3202,27 @@ function initCheckoutPage() {
         let finalAddressText = "Recojo en tienda · Taller Miraflores, Lima";
         let finalDistrito = "Miraflores, Lima";
 
+        let agencyData = null;
+        let agencyCourier = null;
+        if (shippingMethod === "agencia") {
+            const okCity = validateAgencyCity();
+            const okDni = validateAgencyDni();
+            if (!okCity || !okDni) {
+                (okCity ? agencyDniInput : agencyCitySelect)?.focus();
+                showToast("Completa los datos para el recojo en agencia");
+                return;
+            }
+            const checkedCourier = document.querySelector('input[name="agencyCourier"]:checked');
+            agencyCourier = checkedCourier ? checkedCourier.value : "shalom";
+            agencyData = {
+                ciudad: agencyCitySelect.value,
+                sucursal: agencyBranchInput ? agencyBranchInput.value.trim() : "",
+            };
+            const courierName = getCourier(agencyCourier)?.nombre || "Agencia";
+            finalAddressText = `Agencia ${courierName} · ${agencyData.sucursal || "Sucursal por confirmar"} · ${agencyData.ciudad}`;
+            finalDistrito = agencyData.ciudad;
+        }
+
         if (shippingMethod === "domicilio") {
             if (usingCustomAddress) {
                 let firstInvalid = null;
@@ -2872,7 +3295,18 @@ function initCheckoutPage() {
             metodoEnvio:
                 shippingMethod === "recojo"
                     ? "Recojo en tienda"
-                    : "Envío a domicilio",
+                    : shippingMethod === "agencia"
+                      ? "Recojo en agencia"
+                      : "Envío a domicilio",
+            courier: agencyCourier,
+            agencia: agencyData,
+            dniRecoge: agencyData && agencyDniInput ? agencyDniInput.value.trim() : null,
+            cliente: {
+                nombre: nameVal,
+                email: emailVal,
+                telefono: document.getElementById("checkoutPhoneInput")?.value.trim() || "",
+            },
+            tracking: null,
             metodoPago: paymentMethod,
             estado: "preparacion",
             historial: [{ estado: "preparacion", fecha: nowIso }],
@@ -2980,14 +3414,16 @@ function initOrderConfirmedPage() {
                         <strong>${getEstimatedDeliveryText(order)}</strong>
                     </div>
                     <div class="order-confirmed-meta-box">
-                        <small>${order.metodoEnvio}</small>
-                        <strong>${order.direccion}</strong>
+                        <small>${order.metodoEnvio}${order.metodoEnvio === "Recojo en agencia" && order.dniRecoge ? ` · DNI ${shkEscape(order.dniRecoge)}` : ""}</small>
+                        <strong>${shkEscape(order.direccion)}</strong>
                     </div>
                     <div class="order-confirmed-meta-box">
                         <small>Medio de pago</small>
                         <strong>${order.metodoPago}</strong>
                     </div>
                 </div>
+
+                ${renderShipmentTrackingMarkup(order)}
 
                 <div class="order-confirmed-layout">
                     <div class="order-confirmed-items">
@@ -3110,8 +3546,17 @@ function initOrdersPage() {
         const delivDone = order.estado === "entregados";
         const envioLabel =
             order.envio === 0 ? "Gratis" : `S/ ${Number(order.envio).toFixed(2)}`;
+        const courierName = getCourier(order.courier)?.nombre;
+        const step3 =
+            order.metodoEnvio === "Recojo en tienda"
+                ? "Listo para recojo"
+                : courierName
+                  ? `En camino con ${courierName}`
+                  : "En camino";
+        const step4 = order.metodoEnvio === "Recojo en agencia" ? "Recogido en agencia" : "Entregado";
 
         return `
+            ${renderShipmentTrackingMarkup(order)}
             <div class="order-timeline js-order-timeline">
                 <div class="timeline-step done">
                     <strong>1. Pedido recibido</strong>
@@ -3122,11 +3567,11 @@ function initOrdersPage() {
                     <span>Control de calidad madera</span>
                 </div>
                 <div class="timeline-step ${sentDone ? "done" : ""}">
-                    <strong>3. ${order.metodoEnvio === "Recojo en tienda" ? "Listo para recojo" : "En camino"}</strong>
+                    <strong>3. ${step3}</strong>
                     <span>${findDate("enviados") || `${order.metodoEnvio} (${envioLabel})`}</span>
                 </div>
                 <div class="timeline-step ${delivDone ? "done" : ""}">
-                    <strong>4. Entregado</strong>
+                    <strong>4. ${step4}</strong>
                     <span>${findDate("entregados") || order.distrito || "Lima"}</span>
                 </div>
             </div>
@@ -3233,7 +3678,10 @@ function initOrdersPage() {
                     })
                     .join(" · ");
 
-                const statusMeta = getStatusMeta(order.estado);
+                const statusMeta = { ...getStatusMeta(order.estado) };
+                if (order.estado === "enviados" && order.metodoEnvio === "Recojo en tienda") {
+                    statusMeta.label = "Listo para recojo";
+                }
                 const isNew = Boolean(
                     highlightedCode && order.codigo === highlightedCode,
                 );
@@ -3260,7 +3708,7 @@ function initOrdersPage() {
                                     </p>
                                     <small style="font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;">
                                         ${getSvgIcon("pin", 14)}
-                                        <span>${formatOrderDate(order.fecha)} · ${order.direccion} · ${order.metodoPago}</span>
+                                        <span>${formatOrderDate(order.fecha)} · ${shkEscape(order.direccion)} · ${order.metodoPago}</span>
                                     </small>
                                 </div>
                             </div>
@@ -4205,7 +4653,10 @@ function initLoginPage() {
             const redirectParam = new URLSearchParams(
                 window.location.search,
             ).get("redirect");
-            const destination = safeRedirect(redirectParam);
+            const destination =
+                !redirectParam && isAdminUser(user)
+                    ? "admin.html"
+                    : safeRedirect(redirectParam);
             navigateWithTransition(destination);
         }, 750);
     });
@@ -5002,6 +5453,373 @@ function initRecoverPage() {
     }
 }
 
+/* ==========================================================================
+   GESTIÓN DE PEDIDOS DEL ADMINISTRADOR (admin.html)
+   Shamakito despacha con agencias externas (Shalom, Olva Courier). El admin
+   registra el código que da la agencia y consulta su API de seguimiento
+   (simulada en este prototipo: cada consulta trae el siguiente movimiento).
+   ========================================================================== */
+function initAdminOrdersPage() {
+    const page = document.getElementById("adminOrdersPage");
+    const list = document.getElementById("adminOrdersList");
+    if (!page || !list) return;
+    const admin = getCurrentUser();
+    if (!isAdminUser(admin)) return;
+
+    const pills = page.querySelectorAll(".js-admin-filter-pill");
+    const searchInput = document.getElementById("adminOrdersSearch");
+    const countEl = document.getElementById("adminOrdersCount");
+    let activeFilter = "todos";
+    let query = "";
+
+    const STATUS = {
+        preparacion: { label: "Por despachar", pill: "received" },
+        enviados: { label: "En tránsito", pill: "in-transit" },
+        entregados: { label: "Entregado", pill: "delivered" },
+        cancelados: { label: "Cancelado", pill: "cancelled" },
+    };
+    const ORDER_RANK = { preparacion: 0, enviados: 1, entregados: 2, cancelados: 3 };
+
+    function saveOrder(updated) {
+        const orders = getOrders();
+        const idx = orders.findIndex((o) => o && o.codigo === updated.codigo);
+        if (idx >= 0) orders[idx] = updated;
+        saveOrders(orders);
+    }
+
+    function findOrder(code) {
+        return getOrders().find((o) => o && o.codigo === code) || null;
+    }
+
+    function pushHistory(order, estado) {
+        order.historial = Array.isArray(order.historial) ? order.historial : [];
+        order.historial.push({ estado, fecha: new Date().toISOString() });
+        order.estado = estado;
+    }
+
+    function itemsSummary(order) {
+        return (order.items || [])
+            .map((item) => {
+                const p = SHAMAKITO_PRODUCTS.find((prod) => prod.id === item.id);
+                return `${p ? p.title : item.id} (×${item.qty})`;
+            })
+            .join(" · ");
+    }
+
+    function renderKpis(orders) {
+        const count = (st) => orders.filter((o) => o.estado === st).length;
+        const set = (id, v) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = v;
+        };
+        const prep = count("preparacion");
+        set("adminKpiPrep", String(prep));
+        set("adminKpiPrepSub", prep ? "Necesitan código de agencia" : "Todo despachado");
+        set("adminKpiTransit", String(count("enviados")));
+        set("adminKpiDelivered", String(count("entregados")));
+        set("adminKpiCancelled", String(count("cancelados")));
+    }
+
+    function actionsMarkup(order) {
+        const code = shkEscape(order.codigo);
+        const btns = [];
+        const courier = getCourier(order.courier);
+        if (order.estado === "preparacion") {
+            if (isCourierShipping(order)) {
+                btns.push(`<button type="button" class="btn btn-cta btn-sm js-admin-ship" data-code="${code}">Registrar envío</button>`);
+            } else {
+                btns.push(`<button type="button" class="btn btn-cta btn-sm js-admin-ready" data-code="${code}">Marcar listo para recojo</button>`);
+            }
+            btns.push(`<button type="button" class="btn-cancel-order js-admin-cancel" data-code="${code}">Cancelar pedido</button>`);
+        } else if (order.estado === "enviados") {
+            if (isCourierShipping(order) && order.tracking) {
+                btns.push(`<button type="button" class="btn btn-cta btn-sm js-admin-sync" data-code="${code}">Consultar API de ${shkEscape(courier ? courier.nombre : "la agencia")}</button>`);
+                btns.push(`<button type="button" class="cat-link-pill js-admin-edit-code" data-code="${code}">Corregir código</button>`);
+            } else {
+                btns.push(`<button type="button" class="btn btn-cta btn-sm js-admin-deliver" data-code="${code}">Marcar como entregado</button>`);
+            }
+        }
+        return btns.join("");
+    }
+
+    function trackingCell(order) {
+        if (!isCourierShipping(order)) {
+            return `<strong>Sin agencia</strong><span>Se entrega en el taller</span>`;
+        }
+        const courier = getCourier(order.courier);
+        const t = order.tracking;
+        if (!t || !t.codigo) {
+            return `<strong>${courier ? shkEscape(courier.nombre) : "Agencia por asignar"}</strong><span>Sin código de seguimiento</span>`;
+        }
+        const eventos = Array.isArray(t.eventos) ? t.eventos : [];
+        const last = eventos[eventos.length - 1];
+        const total = getTrackingSteps(order).length;
+        return `
+            <strong>${shkEscape(courier ? courier.nombre : "Agencia")} · <span class="shipment-code shipment-code-sm">${shkEscape(t.codigo)}</span></strong>
+            <span>${last ? `${shkEscape(last.detalle)} (${eventos.length}/${total})` : "Sin movimientos"}</span>
+            ${t.consultado ? `<span>Última consulta a la API: ${formatOrderDate(t.consultado)}</span>` : ""}
+        `;
+    }
+
+    function cardMarkup(order) {
+        const client = getOrderClient(order);
+        const meta = { ...(STATUS[order.estado] || STATUS.preparacion) };
+        if (order.estado === "enviados" && order.metodoEnvio === "Recojo en tienda") {
+            meta.label = "Listo para recojo";
+        }
+        return `
+            <article class="order-detail-card admin-order-card js-admin-card" data-status="${order.estado}" data-code="${shkEscape(order.codigo)}">
+                <div class="order-detail-top">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <strong style="font-family: var(--font-heading); font-size: 17px;">#${shkEscape(order.codigo)}</strong>
+                            <span class="order-status-pill ${meta.pill}">${meta.label}</span>
+                        </div>
+                        <p class="admin-order-items">${shkEscape(itemsSummary(order))}</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <small class="admin-order-date">${formatOrderDate(order.fecha)}</small>
+                        <strong style="font-family: var(--font-heading); font-size: 20px; display: block;">S/ ${Number(order.total).toFixed(2)}</strong>
+                    </div>
+                </div>
+                <div class="admin-order-grid">
+                    <div class="admin-order-cell">
+                        <small>Cliente</small>
+                        <strong>${shkEscape(client.nombre)}</strong>
+                        <span>${shkEscape(client.email)}</span>
+                        ${client.telefono ? `<span>${shkEscape(client.telefono)}</span>` : ""}
+                    </div>
+                    <div class="admin-order-cell">
+                        <small>Entrega</small>
+                        <strong>${shkEscape(order.metodoEnvio)}</strong>
+                        <span>${shkEscape(order.direccion)}</span>
+                        ${order.dniRecoge ? `<span>Recoge con DNI ${shkEscape(order.dniRecoge)}</span>` : ""}
+                    </div>
+                    <div class="admin-order-cell">
+                        <small>Agencia y seguimiento</small>
+                        ${trackingCell(order)}
+                    </div>
+                </div>
+                ${actionsMarkup(order) ? `<div class="order-card-actions admin-order-actions">${actionsMarkup(order)}</div>` : ""}
+            </article>
+        `;
+    }
+
+    function applyFilters() {
+        let visible = 0;
+        list.querySelectorAll(".js-admin-card").forEach((card) => {
+            const okStatus = activeFilter === "todos" || card.dataset.status === activeFilter;
+            const okQuery = !query || card.textContent.toLowerCase().includes(query);
+            card.style.display = okStatus && okQuery ? "flex" : "none";
+            if (okStatus && okQuery) visible++;
+        });
+        if (countEl) countEl.textContent = `${visible} pedido${visible === 1 ? "" : "s"}`;
+        const empty = document.getElementById("adminOrdersEmpty");
+        if (empty) empty.hidden = visible > 0;
+    }
+
+    function render() {
+        const orders = getOrders()
+            .filter(Boolean)
+            .sort(
+                (a, b) =>
+                    (ORDER_RANK[a.estado] ?? 9) - (ORDER_RANK[b.estado] ?? 9) ||
+                    new Date(b.fecha) - new Date(a.fecha),
+            );
+        renderKpis(orders);
+        list.innerHTML =
+            orders.map(cardMarkup).join("") +
+            `<div id="adminOrdersEmpty" hidden>${renderEmptyStateMarkup({
+                icon: "orders",
+                title: "No hay pedidos con ese filtro",
+                text: "Prueba con otro estado o borra la búsqueda.",
+            })}</div>`;
+        applyFilters();
+    }
+
+    function openShipModal(order, editMode) {
+        const courierId = order.courier || "shalom";
+        const destino =
+            order.metodoEnvio === "Recojo en agencia"
+                ? `Recojo en agencia · ${(order.agencia && order.agencia.ciudad) || ""}`
+                : `Domicilio · ${order.distrito || ""}`;
+        openAccessibleModal({
+            id: "adminShipModal",
+            titleId: "adminShipModalTitle",
+            contentHtml: `
+                <form class="shk-modal-body admin-ship-form" novalidate>
+                    <div class="shk-modal-icon-circle">${getSvgIcon("truck", 24)}</div>
+                    <h2 id="adminShipModalTitle" class="shk-modal-title">${editMode ? "Corregir código" : "Registrar envío"} #${shkEscape(order.codigo)}</h2>
+                    <p class="shk-modal-text">${shkEscape(destino)}. Copia el código de la guía que te dio la agencia; el cliente lo verá en Mis pedidos.</p>
+                    <div class="shk-field-card">
+                        <span class="shk-field-label" id="adminCourierLabel">Agencia</span>
+                        <div class="courier-choice-row" role="radiogroup" aria-labelledby="adminCourierLabel">
+                            ${Object.values(COURIERS)
+                                .map(
+                                    (c) => `
+                                <label class="courier-choice">
+                                    <input type="radio" name="adminCourier" value="${c.id}" ${c.id === courierId ? "checked" : ""} />
+                                    <span><strong>${c.nombre}</strong></span>
+                                </label>`,
+                                )
+                                .join("")}
+                        </div>
+                    </div>
+                    <div class="shk-field-card">
+                        <label class="shk-field-label" for="adminTrackingInput">Código de seguimiento</label>
+                        <div class="shk-input-box">
+                            <input type="text" id="adminTrackingInput" autocomplete="off" placeholder="Ej. SHL-60821447" value="${editMode && order.tracking ? shkEscape(order.tracking.codigo) : ""}" aria-describedby="adminTrackingError" data-modal-initial-focus />
+                        </div>
+                        <p id="adminTrackingError" class="shk-error-msg" aria-live="polite" hidden></p>
+                    </div>
+                    <div class="shk-modal-actions shk-modal-actions-row">
+                        <button type="button" class="btn btn-outline js-modal-close">Cancelar</button>
+                        <button type="submit" class="btn btn-cta">${editMode ? "Guardar código" : "Guardar y marcar en tránsito"}</button>
+                    </div>
+                </form>
+            `,
+            onMount: (dialog, closeFn) => {
+                const form = dialog.querySelector(".admin-ship-form");
+                const input = dialog.querySelector("#adminTrackingInput");
+                const err = dialog.querySelector("#adminTrackingError");
+                input.addEventListener("input", () => {
+                    if (err.hidden) return;
+                    input.closest(".shk-field-card").classList.remove("state-error");
+                    input.setAttribute("aria-invalid", "false");
+                    err.textContent = "";
+                    err.hidden = true;
+                });
+                form.addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    const value = input.value.trim().toUpperCase();
+                    const ok = /^[A-Z0-9-]{6,20}$/.test(value);
+                    const card = input.closest(".shk-field-card");
+                    card.classList.toggle("state-error", !ok);
+                    input.setAttribute("aria-invalid", ok ? "false" : "true");
+                    err.textContent = ok ? "" : "Escribe el código tal como aparece en la guía (6 a 20 letras, números o guiones).";
+                    err.hidden = ok;
+                    if (!ok) {
+                        input.focus();
+                        return;
+                    }
+                    const chosen = dialog.querySelector('input[name="adminCourier"]:checked');
+                    const fresh = findOrder(order.codigo);
+                    if (!fresh) return closeFn();
+                    fresh.courier = chosen ? chosen.value : courierId;
+                    const now = new Date().toISOString();
+                    if (editMode && fresh.tracking) {
+                        fresh.tracking.codigo = value;
+                    } else {
+                        fresh.tracking = {
+                            codigo: value,
+                            registrado: now,
+                            eventos: [{ fecha: now, detalle: getTrackingSteps(fresh)[0] }],
+                        };
+                        pushHistory(fresh, "enviados");
+                    }
+                    saveOrder(fresh);
+                    closeFn();
+                    render();
+                    showToast(
+                        editMode
+                            ? `Código del pedido #${fresh.codigo} actualizado`
+                            : `Pedido #${fresh.codigo} en tránsito. El cliente ya ve el código ${value}`,
+                    );
+                });
+            },
+        });
+    }
+
+    list.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-code]");
+        if (!btn) return;
+        const order = findOrder(btn.dataset.code);
+        if (!order) return;
+
+        if (btn.classList.contains("js-admin-ship")) {
+            openShipModal(order, false);
+        } else if (btn.classList.contains("js-admin-edit-code")) {
+            openShipModal(order, true);
+        } else if (btn.classList.contains("js-admin-ready")) {
+            pushHistory(order, "enviados");
+            saveOrder(order);
+            render();
+            showToast(`Pedido #${order.codigo} listo para recojo en el taller`);
+        } else if (btn.classList.contains("js-admin-deliver")) {
+            pushHistory(order, "entregados");
+            saveOrder(order);
+            render();
+            showToast(`Pedido #${order.codigo} entregado`);
+        } else if (btn.classList.contains("js-admin-sync")) {
+            const steps = getTrackingSteps(order);
+            const t = order.tracking;
+            t.eventos = Array.isArray(t.eventos) ? t.eventos : [];
+            const now = new Date().toISOString();
+            t.consultado = now;
+            let msg;
+            if (t.eventos.length < steps.length) {
+                const next = steps[t.eventos.length];
+                t.eventos.push({ fecha: now, detalle: next });
+                msg = `${getCourier(order.courier)?.nombre || "Agencia"}: ${next}`;
+                if (t.eventos.length === steps.length) pushHistory(order, "entregados");
+            } else {
+                msg = "La agencia no reporta movimientos nuevos";
+            }
+            saveOrder(order);
+            render();
+            showToast(msg);
+        } else if (btn.classList.contains("js-admin-cancel")) {
+            openAccessibleModal({
+                id: "adminCancelModal",
+                titleId: "adminCancelModalTitle",
+                contentHtml: `
+                    <div class="shk-modal-body">
+                        <div class="shk-modal-icon-circle shk-modal-icon-danger">${getSvgIcon("alertCircle", 24)}</div>
+                        <h2 id="adminCancelModalTitle" class="shk-modal-title">¿Cancelar el pedido #${shkEscape(order.codigo)}?</h2>
+                        <p class="shk-modal-text">El cliente lo verá como cancelado en Mis pedidos.</p>
+                        <div class="shk-modal-actions shk-modal-actions-row">
+                            <button type="button" class="btn btn-outline js-modal-close" data-modal-initial-focus>Mantener pedido</button>
+                            <button type="button" class="btn btn-danger-outline js-admin-confirm-cancel">Sí, cancelar</button>
+                        </div>
+                    </div>
+                `,
+                onMount: (dialog, closeFn) => {
+                    dialog.querySelector(".js-admin-confirm-cancel").addEventListener("click", () => {
+                        const fresh = findOrder(order.codigo);
+                        if (fresh && fresh.estado === "preparacion") {
+                            pushHistory(fresh, "cancelados");
+                            saveOrder(fresh);
+                        }
+                        closeFn();
+                        render();
+                        showToast(`Pedido #${order.codigo} cancelado`);
+                    });
+                },
+            });
+        }
+    });
+
+    pills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+            pills.forEach((p) => {
+                p.classList.remove("active");
+                p.setAttribute("aria-pressed", "false");
+            });
+            pill.classList.add("active");
+            pill.setAttribute("aria-pressed", "true");
+            activeFilter = pill.dataset.filter || "todos";
+            applyFilters();
+        });
+    });
+    if (searchInput) {
+        searchInput.addEventListener("input", () => {
+            query = searchInput.value.trim().toLowerCase();
+            applyFilters();
+        });
+    }
+    render();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     if (!AUTH_ALLOWED) return;
     initPageTransitions();
@@ -5024,4 +5842,6 @@ document.addEventListener("DOMContentLoaded", () => {
     initFavoritesPage();
     initAddressesPage();
     initProfilePage();
+    initTrackingCopyButtons();
+    initAdminOrdersPage();
 });

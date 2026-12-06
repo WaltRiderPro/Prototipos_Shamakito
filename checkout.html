@@ -645,7 +645,7 @@
                 <div>
                   <h2>Método de envío</h2>
                   <p style="font-size: 13px; color: var(--text-secondary)">
-                    El envío a domicilio es gratis desde S/ 100.
+                    Enviamos con Shalom y Olva Courier. El envío es gratis desde S/ 100.
                   </p>
                 </div>
               </div>
@@ -664,7 +664,21 @@
                     <span class="selector-title">Envío a domicilio</span>
                   </div>
                   <span class="selector-sub" id="shippingDomicilioSub"
-                    >S/ 0.00 (Gratis) · Lima 1–2 días, provincias 3–5 días</span
+                    >S/ 0.00 (Gratis) · Lo lleva la agencia a tu casa</span
+                  >
+                </button>
+
+                <button
+                  type="button"
+                  class="selector-option-card js-selector-card"
+                  data-shipping="agencia"
+                >
+                  <div class="selector-top-row">
+                    <span class="selector-radio-dot"></span>
+                    <span class="selector-title">Recojo en agencia</span>
+                  </div>
+                  <span class="selector-sub" id="shippingAgenciaSub"
+                    >S/ 0.00 (Gratis) · Shalom u Olva en tu ciudad</span
                   >
                 </button>
 
@@ -681,18 +695,54 @@
                     >Gratis · Taller Miraflores (24 h)</span
                   >
                 </button>
+              </div>
 
-                <button
-                  type="button"
-                  class="selector-option-card disabled js-selector-card"
-                  disabled
-                >
-                  <div class="selector-top-row">
-                    <span class="selector-radio-dot"></span>
-                    <span class="selector-title">Envío express 2 h</span>
+              <div class="checkout-agency-fields" id="checkoutAgencyFields" hidden>
+                <div class="shk-field-card">
+                  <span class="shk-field-label" id="agencyCourierLabel">Agencia de transporte</span>
+                  <div class="courier-choice-row" role="radiogroup" aria-labelledby="agencyCourierLabel" id="agencyCourierGroup">
+                    <label class="courier-choice">
+                      <input type="radio" name="agencyCourier" value="shalom" checked />
+                      <span><strong>Shalom</strong><small>Agencias en todo el país</small></span>
+                    </label>
+                    <label class="courier-choice">
+                      <input type="radio" name="agencyCourier" value="olva" />
+                      <span><strong>Olva Courier</strong><small>Agencias en todo el país</small></span>
+                    </label>
                   </div>
-                  <span class="selector-sub">No disponible para tu distrito</span>
-                </button>
+                </div>
+
+                <div class="checkout-agency-grid">
+                  <div class="shk-field-card">
+                    <label class="shk-field-label" for="agencyCitySelect">Ciudad de la agencia</label>
+                    <div class="shk-input-box">
+                      <select id="agencyCitySelect" aria-describedby="agencyCityError">
+                        <option value="">Elige una ciudad</option>
+                      </select>
+                    </div>
+                    <p id="agencyCityError" class="shk-error-msg" aria-live="polite" hidden></p>
+                  </div>
+
+                  <div class="shk-field-card">
+                    <label class="shk-field-label" for="agencyBranchInput">Sucursal (opcional)</label>
+                    <div class="shk-input-box">
+                      <input type="text" id="agencyBranchInput" placeholder="Ej. Shalom Av. Balta" />
+                    </div>
+                  </div>
+
+                  <div class="shk-field-card">
+                    <label class="shk-field-label" for="agencyDniInput">DNI de quien recoge</label>
+                    <div class="shk-input-box">
+                      <input type="text" id="agencyDniInput" inputmode="numeric" maxlength="8" placeholder="8 dígitos" aria-describedby="agencyDniError" />
+                    </div>
+                    <p id="agencyDniError" class="shk-error-msg" aria-live="polite" hidden></p>
+                  </div>
+                </div>
+
+                <p class="checkout-payment-note checkout-agency-note">
+                  <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="1" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></svg>
+                  <span>Cuando dejemos tu paquete en la agencia verás su código de seguimiento en Mis pedidos. Con ese código lo consultas en la web de la agencia y lo recoges con tu DNI.</span>
+                </p>
               </div>
             </section>
 
