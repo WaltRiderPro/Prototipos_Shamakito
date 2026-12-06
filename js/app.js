@@ -197,6 +197,456 @@ const DEFAULT_FAVS = [
 const CART_STORAGE_KEY = "shamakito_cart_v1";
 const COUPON_STORAGE_KEY = "shamakito_coupon_v1";
 const FAVS_STORAGE_KEY = "shamakito_favs_v1";
+const USERS_STORAGE_KEY = "shamakito_users_v1";
+const SESSION_STORAGE_KEY = "shamakito_session_v1";
+const ORDERS_STORAGE_KEY = "shamakito_orders_v1";
+const ORDER_SEQ_STORAGE_KEY = "shamakito_order_seq_v1";
+
+const PRIVATE_PAGES = [
+    "perfil.html",
+    "pedidos.html",
+    "direcciones.html",
+    "configuracion.html",
+    "checkout.html",
+    "pedido-confirmado.html",
+];
+
+const ALLOWED_REDIRECT_PAGES = [
+    "index.html",
+    "catalogo.html",
+    "producto.html",
+    "carrito.html",
+    "checkout.html",
+    "pedidos.html",
+    "perfil.html",
+    "favoritos.html",
+    "direcciones.html",
+    "configuracion.html",
+    "design-system.html",
+    "pedido-confirmado.html",
+    "bienvenida.html",
+];
+
+/* ==========================================================================
+   SESSION & USER UTILITIES (FASE 1 — Simulación solo front en localStorage)
+   ========================================================================== */
+function getCurrentPageName() {
+    const raw = (window.location.pathname.split("/").pop() || "index.html")
+        .split("?")[0]
+        .split("#")[0]
+        .toLowerCase();
+    return raw || "index.html";
+}
+
+function getCurrentRelativeUrl() {
+    return `${getCurrentPageName()}${window.location.search || ""}`;
+}
+
+function getFirstName(fullName) {
+    const clean = String(fullName || "").trim();
+    if (!clean) return "Usuario";
+    return clean.split(/\s+/)[0] || "Usuario";
+}
+
+function getUserInitial(fullName) {
+    const first = getFirstName(fullName);
+    return first ? first.charAt(0).toUpperCase() : "U";
+}
+
+function formatMemberSince(isoString) {
+    if (!isoString) return "Miembro de Shamakito";
+    try {
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return "Miembro de Shamakito";
+        const month = date.toLocaleDateString("es-PE", { month: "long" });
+        const year = date.getFullYear();
+        return `Miembro desde ${month} de ${year}`;
+    } catch (e) {
+        return "Miembro de Shamakito";
+    }
+}
+
+function getUsers() {
+    try {
+        const raw = localStorage.getItem(USERS_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveUsers(users) {
+    try {
+        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    } catch (e) {}
+}
+
+function seedDemoUser() {
+    const users = getUsers();
+    const exists = users.some(
+        (u) =>
+            u &&
+            typeof u.email === "string" &&
+            u.email.trim().toLowerCase() === "demo@shamakito.pe",
+    );
+    if (exists) return;
+
+    users.push({
+        id: "usr-demo-fabricio",
+        nombre: "Fabricio Cabrera Medina",
+        email: "demo@shamakito.pe",
+        // SIMULACIÓN SOLO FRONT: contraseña de prueba almacenada en localStorage únicamente para la demo.
+        password: "Demo1234",
+        creado: "2025-01-15T10:00:00.000Z",
+        esDemo: true,
+        edadHijo: null,
+        direcciones: [
+            {
+                id: "dir-demo-1",
+                etiqueta: "Casa",
+                direccion: "Av. Los Álamos 123, dpto. 201",
+                distrito: "Miraflores, Lima",
+                referencia: "Departamento 201",
+                principal: true,
+            },
+            {
+                id: "dir-demo-2",
+                etiqueta: "Taller / Oficina",
+                direccion: "Av. Conquistadores 450, of. 302",
+                distrito: "San Isidro, Lima",
+                referencia: "Recepción de lunes a viernes (9am – 6pm)",
+                principal: false,
+            },
+        ],
+        favoritos: [...DEFAULT_FAVS],
+    });
+    saveUsers(users);
+}
+
+function getSession() {
+    try {
+        const raw =
+            localStorage.getItem(SESSION_STORAGE_KEY) ||
+            sessionStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.userId || !parsed.email) return null;
+        return parsed;
+    } catch (e) {
+        return null;
+    }
+}
+
+function setSession(user, recordar = true) {
+    const sessionData = {
+        userId: user.id,
+        nombre: user.nombre,
+        email: user.email,
+        inicio: new Date().toISOString(),
+        recordar: Boolean(recordar),
+    };
+    try {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        const serialized = JSON.stringify(sessionData);
+        if (sessionData.recordar) {
+            localStorage.setItem(SESSION_STORAGE_KEY, serialized);
+        } else {
+            sessionStorage.setItem(SESSION_STORAGE_KEY, serialized);
+        }
+    } catch (e) {}
+    return sessionData;
+}
+
+function clearSession() {
+    try {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (e) {}
+}
+
+function findUserByEmail(email) {
+    const target = String(email || "").trim().toLowerCase();
+    if (!target) return null;
+    return (
+        getUsers().find(
+            (u) =>
+                u &&
+                typeof u.email === "string" &&
+                u.email.trim().toLowerCase() === target,
+        ) || null
+    );
+}
+
+function getCurrentUser() {
+    const session = getSession();
+    if (!session) return null;
+    const users = getUsers();
+    const byId = users.find((u) => u && u.id === session.userId);
+    if (byId) return byId;
+    return findUserByEmail(session.email);
+}
+
+function isLoggedIn() {
+    return Boolean(getCurrentUser());
+}
+
+function safeRedirect(target) {
+    if (!target || typeof target !== "string") return "perfil.html";
+    const trimmed = target.trim();
+    if (
+        !trimmed ||
+        trimmed.includes("://") ||
+        trimmed.startsWith("//") ||
+        trimmed.includes("\\") ||
+        trimmed.includes("..")
+    ) {
+        return "perfil.html";
+    }
+    if (!/^[a-z0-9-]+\.html(\?[a-zA-Z0-9_=&%.-]*)?(#[a-zA-Z0-9_-]*)?$/i.test(trimmed)) {
+        return "perfil.html";
+    }
+    const baseName = trimmed.split("?")[0].split("#")[0].toLowerCase();
+    if (
+        !baseName.endsWith(".html") ||
+        !ALLOWED_REDIRECT_PAGES.includes(baseName)
+    ) {
+        return "perfil.html";
+    }
+    return trimmed;
+}
+
+function requireAuth() {
+    const page = getCurrentPageName();
+    if (PRIVATE_PAGES.includes(page)) {
+        if (!isLoggedIn()) {
+            document.documentElement.style.visibility = "hidden";
+            if (document.body) {
+                document.body.classList.add("auth-guard-pending");
+            }
+            const redirectUrl = `login.html?redirect=${encodeURIComponent(getCurrentRelativeUrl())}`;
+            window.location.replace(redirectUrl);
+            return false;
+        }
+        document.documentElement.style.visibility = "";
+        if (document.body) {
+            document.body.classList.remove("auth-guard-pending");
+        }
+        return true;
+    }
+
+    if (page === "login.html" && isLoggedIn()) {
+        document.documentElement.style.visibility = "hidden";
+        if (document.body) {
+            document.body.classList.add("auth-guard-pending");
+        }
+        window.location.replace("perfil.html");
+        return false;
+    }
+
+    document.documentElement.style.visibility = "";
+    if (document.body) {
+        document.body.classList.remove("auth-guard-pending");
+    }
+    return true;
+}
+
+/* ==========================================================================
+   ORDERS STORAGE & HELPERS (FASE 2 — Simulación solo front en localStorage)
+   ========================================================================== */
+function getOrders() {
+    try {
+        const raw = localStorage.getItem(ORDERS_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveOrders(orders) {
+    try {
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+    } catch (e) {}
+}
+
+function getNextOrderCode() {
+    let seq = 1;
+    try {
+        const raw = localStorage.getItem(ORDER_SEQ_STORAGE_KEY);
+        const parsed = parseInt(raw, 10);
+        if (!Number.isNaN(parsed) && parsed >= 1) {
+            seq = parsed;
+        }
+        const nextSeq = seq + 1;
+        localStorage.setItem(ORDER_SEQ_STORAGE_KEY, String(nextSeq));
+        const year = new Date().getFullYear();
+        return `SHK-${year}-${String(nextSeq).padStart(3, "0")}`;
+    } catch (e) {
+        const year = new Date().getFullYear();
+        return `SHK-${year}-002`;
+    }
+}
+
+function seedDemoOrders() {
+    try {
+        if (localStorage.getItem(ORDER_SEQ_STORAGE_KEY) === null) {
+            localStorage.setItem(ORDER_SEQ_STORAGE_KEY, "1");
+        }
+        if (localStorage.getItem(ORDERS_STORAGE_KEY) !== null) return;
+    } catch (e) {
+        return;
+    }
+
+    const demoOrders = [
+        {
+            codigo: "SHK-2026-001",
+            userId: "usr-demo-fabricio",
+            fecha: "2026-10-01T15:30:00.000Z",
+            items: [{ id: "caja-de-encaje", qty: 1, precio: 250.0 }],
+            subtotal: 250.0,
+            descuento: 0,
+            cupon: null,
+            envio: 0,
+            total: 250.0,
+            direccion: "Casa · Av. Los Álamos 123, dpto. 201 · Miraflores, Lima",
+            distrito: "Miraflores, Lima",
+            metodoEnvio: "Envío a domicilio",
+            metodoPago: "Yape / Plin",
+            estado: "preparacion",
+            historial: [
+                { estado: "preparacion", fecha: "2026-10-01T15:30:00.000Z" },
+            ],
+        },
+        {
+            codigo: "SHK-1048",
+            userId: "usr-demo-fabricio",
+            fecha: "2026-09-28T11:20:00.000Z",
+            items: [
+                { id: "caja-de-encaje", qty: 1, precio: 250.0 },
+                { id: "sonajero", qty: 1, precio: 23.0 },
+            ],
+            subtotal: 273.0,
+            descuento: 0,
+            cupon: null,
+            envio: 0,
+            total: 273.0,
+            direccion: "Casa · Av. Los Álamos 123, dpto. 201 · Miraflores, Lima",
+            distrito: "Miraflores, Lima",
+            metodoEnvio: "Envío a domicilio",
+            metodoPago: "Yape / Plin",
+            estado: "entregados",
+            historial: [
+                { estado: "preparacion", fecha: "2026-09-26T09:00:00.000Z" },
+                { estado: "enviados", fecha: "2026-09-27T10:00:00.000Z" },
+                { estado: "entregados", fecha: "2026-09-28T11:20:00.000Z" },
+            ],
+        },
+        {
+            codigo: "SHK-1029",
+            userId: "usr-demo-fabricio",
+            fecha: "2026-09-12T09:15:00.000Z",
+            items: [{ id: "carrito-pasajero", qty: 1, precio: 45.0 }],
+            subtotal: 45.0,
+            descuento: 0,
+            cupon: null,
+            envio: 0,
+            total: 45.0,
+            direccion: "Casa · Av. Los Álamos 123, dpto. 201 · Miraflores, Lima",
+            distrito: "Miraflores, Lima",
+            metodoEnvio: "Envío a domicilio",
+            metodoPago: "Tarjeta Visa / MC",
+            estado: "enviados",
+            historial: [
+                { estado: "preparacion", fecha: "2026-09-11T10:00:00.000Z" },
+                { estado: "enviados", fecha: "2026-09-12T09:15:00.000Z" },
+            ],
+        },
+        {
+            codigo: "SHK-0984",
+            userId: "usr-demo-fabricio",
+            fecha: "2026-08-19T14:40:00.000Z",
+            items: [{ id: "bloques-de-colores", qty: 1, precio: 280.0 }],
+            subtotal: 280.0,
+            descuento: 0,
+            cupon: null,
+            envio: 0,
+            total: 280.0,
+            direccion: "Casa · Av. Los Álamos 123, dpto. 201 · Miraflores, Lima",
+            distrito: "Miraflores, Lima",
+            metodoEnvio: "Envío a domicilio",
+            metodoPago: "Pago contra entrega",
+            estado: "entregados",
+            historial: [
+                { estado: "preparacion", fecha: "2026-08-17T10:00:00.000Z" },
+                { estado: "enviados", fecha: "2026-08-18T11:00:00.000Z" },
+                { estado: "entregados", fecha: "2026-08-19T14:40:00.000Z" },
+            ],
+        },
+    ];
+    saveOrders(demoOrders);
+}
+
+function formatOrderDate(isoString) {
+    if (!isoString) return "";
+    try {
+        const d = new Date(isoString);
+        if (Number.isNaN(d.getTime())) return "";
+        return d.toLocaleDateString("es-PE", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+        });
+    } catch (e) {
+        return "";
+    }
+}
+
+function addBusinessDays(baseDate, businessDays) {
+    const result = new Date(baseDate.getTime());
+    let added = 0;
+    while (added < businessDays) {
+        result.setDate(result.getDate() + 1);
+        if (result.getDay() !== 0) {
+            added++;
+        }
+    }
+    return result;
+}
+
+function getEstimatedDeliveryText(order) {
+    if (!order) return "";
+    if (order.metodoEnvio === "Recojo en tienda") {
+        return "Disponible para recojo en 24 horas hábiles · Taller Miraflores";
+    }
+    const base = order.fecha ? new Date(order.fecha) : new Date();
+    const safeBase = Number.isNaN(base.getTime()) ? new Date() : base;
+    const zoneText = `${order.distrito || ""} ${order.direccion || ""}`.toLowerCase();
+    const isLima = zoneText.includes("lima");
+    const minDays = isLima ? 1 : 3;
+    const maxDays = isLima ? 2 : 5;
+    const minDate = formatOrderDate(addBusinessDays(safeBase, minDays).toISOString());
+    const maxDate = formatOrderDate(addBusinessDays(safeBase, maxDays).toISOString());
+    return `Entre ${minDate} y ${maxDate} (${isLima ? "Lima: 1–2 días hábiles" : "Provincias: 3–5 días hábiles"})`;
+}
+
+function renderEmptyStateMarkup({ icon = "orders", title, text, ctaLabel, ctaHref }) {
+    return `
+        <div class="shk-empty-state">
+            <div class="shk-empty-icon-circle">${getSvgIcon(icon, 26)}</div>
+            <h3>${title}</h3>
+            <p>${text}</p>
+            ${ctaLabel && ctaHref ? `<a href="${ctaHref}" class="btn btn-cta">${ctaLabel}</a>` : ""}
+        </div>
+    `;
+}
+
+seedDemoUser();
+seedDemoOrders();
+const AUTH_ALLOWED = requireAuth();
 
 /* ==========================================================================
    SMOOTH PAGE TRANSITION CONTROLLER (300ms Easing between HTML files)
@@ -225,6 +675,10 @@ function initPageTransitions() {
     window.addEventListener("pageshow", () => {
         document.body.classList.remove("page-leaving");
         if (bar) bar.classList.remove("active");
+        if (requireAuth()) {
+            renderSessionHeader();
+            renderSessionUserInfo();
+        }
     });
 
     // Intercept clicks on links pointing to another local .html page
@@ -232,7 +686,7 @@ function initPageTransitions() {
         const link = e.target.closest("a[href]");
         if (!link) return;
 
-        // Ignore modified clicks, new tabs, downloads, or external protocols
+        // Ignore modified clicks, new tabs, downloads, logout actions, or external protocols
         if (
             e.defaultPrevented ||
             e.button !== 0 ||
@@ -241,7 +695,9 @@ function initPageTransitions() {
             e.shiftKey ||
             e.altKey ||
             link.target === "_blank" ||
-            link.hasAttribute("download")
+            link.hasAttribute("download") ||
+            link.classList.contains("js-logout-action") ||
+            link.dataset.noTransition === "true"
         ) {
             return;
         }
@@ -257,7 +713,7 @@ function initPageTransitions() {
             return;
         }
 
-        // Check if same-page hash change
+        // Check if same-page hash change or checkout navigation requiring auth
         try {
             const target = new URL(rawHref, window.location.href);
             const current = new URL(window.location.href);
@@ -267,6 +723,16 @@ function initPageTransitions() {
                 target.search === current.search &&
                 target.hash
             ) {
+                return;
+            }
+            const targetPage = (target.pathname.split("/").pop() || "").toLowerCase();
+            if (targetPage === "checkout.html" && !isLoggedIn()) {
+                e.preventDefault();
+                const drawer = document.getElementById("mobileDrawer");
+                const backdrop = document.getElementById("mobileDrawerBackdrop");
+                if (drawer) drawer.classList.remove("open");
+                if (backdrop) backdrop.classList.remove("open");
+                openAuthGateModal("checkout.html");
                 return;
             }
         } catch (err) {}
@@ -379,7 +845,7 @@ function showToast(message) {
         toast = document.createElement("div");
         toast.id = "shamakito-toast";
         toast.className = "toast-notification";
-        document.body.appendChild(toast);
+        (document.documentElement || document.body).appendChild(toast);
     }
     toast.innerHTML = `<svg class="icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span>${message}</span>`;
     toast.classList.add("show");
@@ -403,11 +869,471 @@ function addToCart(productId, qty = 1) {
 }
 
 /* ==========================================================================
+   SESSION HEADER, DROPDOWN & LOGOUT HANDLERS
+   ========================================================================== */
+function getSvgIcon(name, size = 16) {
+    const common = `class="icon-svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"`;
+    const icons = {
+        user: `<svg ${common}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+        orders: `<svg ${common}><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>`,
+        heart: `<svg ${common}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+        pin: `<svg ${common}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
+        settings: `<svg ${common}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+        logout: `<svg ${common}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+        chevronRight: `<svg ${common}><polyline points="9 18 15 12 9 6"/></svg>`,
+        chevronDown: `<svg ${common}><polyline points="6 9 12 15 18 9"/></svg>`,
+        eye: `<svg ${common}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+        eyeOff: `<svg ${common}><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
+        lock: `<svg ${common}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+        close: `<svg ${common}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+        checkCircle: `<svg ${common}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+        alertCircle: `<svg ${common}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+        check: `<svg ${common}><polyline points="20 6 9 17 4 12"/></svg>`,
+        building: `<svg ${common}><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="9" y1="6" x2="9.01" y2="6"/><line x1="15" y1="6" x2="15.01" y2="6"/><line x1="9" y1="10" x2="9.01" y2="10"/><line x1="15" y1="10" x2="15.01" y2="10"/><line x1="9" y1="14" x2="9.01" y2="14"/><line x1="15" y1="14" x2="15.01" y2="14"/><path d="M9 22v-4h6v4"/></svg>`,
+        bag: `<svg ${common}><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+        truck: `<svg ${common}><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`,
+        shield: `<svg ${common}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    };
+    return icons[name] || "";
+}
+
+/* ==========================================================================
+   ACCESSIBLE MODALS & AUTH GATE MODAL (FASE 2)
+   ========================================================================== */
+let _activeModalCleanup = null;
+
+function closeActiveModal() {
+    if (typeof _activeModalCleanup === "function") {
+        _activeModalCleanup();
+        _activeModalCleanup = null;
+    }
+}
+
+function openAccessibleModal({ id = "shamakitoModal", titleId = "shamakitoModalTitle", contentHtml, onMount }) {
+    closeActiveModal();
+
+    const previousFocus = document.activeElement;
+    const backdrop = document.createElement("div");
+    backdrop.id = id;
+    backdrop.className = "shk-modal-backdrop";
+    backdrop.innerHTML = `
+        <div class="shk-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1">
+            <button type="button" class="shk-modal-close js-modal-close" aria-label="Cerrar ventana">
+                ${getSvgIcon("close", 18)}
+            </button>
+            ${contentHtml}
+        </div>
+    `;
+
+    (document.documentElement || document.body).appendChild(backdrop);
+
+    const dialog = backdrop.querySelector(".shk-modal-dialog");
+    const getFocusable = () =>
+        Array.from(
+            dialog.querySelectorAll(
+                'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+        );
+
+    const handleKeydown = (e) => {
+        if (e.key === "Escape") {
+            e.preventDefault();
+            closeActiveModal();
+            return;
+        }
+        if (e.key === "Tab") {
+            const focusables = getFocusable();
+            if (focusables.length === 0) {
+                e.preventDefault();
+                dialog.focus();
+                return;
+            }
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+    };
+
+    backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop || e.target.closest(".js-modal-close")) {
+            e.preventDefault();
+            closeActiveModal();
+        }
+    });
+    document.addEventListener("keydown", handleKeydown);
+
+    _activeModalCleanup = () => {
+        document.removeEventListener("keydown", handleKeydown);
+        backdrop.remove();
+        if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus();
+        }
+    };
+
+    if (typeof onMount === "function") {
+        onMount(dialog, closeActiveModal);
+    }
+
+    const focusables = getFocusable();
+    if (focusables.length > 0) {
+        const primaryTarget = dialog.querySelector("[data-modal-initial-focus]") || focusables[0];
+        primaryTarget.focus();
+    } else {
+        dialog.focus();
+    }
+
+    return closeActiveModal;
+}
+
+function openAuthGateModal(redirect = "checkout.html") {
+    const target = safeRedirect(redirect || "checkout.html");
+    const encoded = encodeURIComponent(target);
+
+    openAccessibleModal({
+        id: "authGateModal",
+        titleId: "authGateModalTitle",
+        contentHtml: `
+            <div class="shk-modal-body">
+                <div class="shk-modal-icon-circle">${getSvgIcon("lock", 24)}</div>
+                <h2 id="authGateModalTitle" class="shk-modal-title">Inicia sesión para continuar con tu compra</h2>
+                <p class="shk-modal-text">Tu carrito se guarda mientras ingresas</p>
+                <div class="shk-modal-actions">
+                    <a href="login.html?redirect=${encoded}" class="btn btn-cta" data-modal-initial-focus>Iniciar sesión</a>
+                    <a href="registro.html?redirect=${encoded}" class="btn btn-outline">Crear cuenta</a>
+                    <button type="button" class="shk-modal-link-btn js-modal-close">Seguir comprando</button>
+                </div>
+            </div>
+        `,
+    });
+}
+
+function openCancelOrderModal(orderCode, onConfirm) {
+    openAccessibleModal({
+        id: "cancelOrderModal",
+        titleId: "cancelOrderModalTitle",
+        contentHtml: `
+            <div class="shk-modal-body">
+                <div class="shk-modal-icon-circle shk-modal-icon-danger">${getSvgIcon("alertCircle", 24)}</div>
+                <h2 id="cancelOrderModalTitle" class="shk-modal-title">¿Cancelar el pedido #${orderCode}?</h2>
+                <p class="shk-modal-text">Esta acción cambiará el estado de tu pedido a cancelado en tu historial.</p>
+                <div class="shk-modal-actions shk-modal-actions-row">
+                    <button type="button" class="btn btn-outline js-modal-close" data-modal-initial-focus>Mantener pedido</button>
+                    <button type="button" class="btn btn-danger-outline js-confirm-cancel-order">Sí, cancelar pedido</button>
+                </div>
+            </div>
+        `,
+        onMount: (dialog, closeFn) => {
+            const confirmBtn = dialog.querySelector(".js-confirm-cancel-order");
+            if (confirmBtn) {
+                confirmBtn.addEventListener("click", () => {
+                    closeFn();
+                    if (typeof onConfirm === "function") onConfirm();
+                });
+            }
+        },
+    });
+}
+
+function consumeFlashToast() {
+    try {
+        const msg = sessionStorage.getItem("shamakito_flash_toast_v1");
+        if (msg) {
+            sessionStorage.removeItem("shamakito_flash_toast_v1");
+            showToast(msg);
+        }
+    } catch (e) {}
+}
+
+function handleLogout() {
+    clearSession();
+
+    const drawer = document.getElementById("mobileDrawer");
+    const backdrop = document.getElementById("mobileDrawerBackdrop");
+    if (drawer) drawer.classList.remove("open");
+    if (backdrop) backdrop.classList.remove("open");
+
+    showToast("Cerraste sesión");
+
+    if (PRIVATE_PAGES.includes(getCurrentPageName())) {
+        try {
+            sessionStorage.setItem(
+                "shamakito_flash_toast_v1",
+                "Cerraste sesión",
+            );
+        } catch (e) {}
+        setTimeout(() => {
+            navigateWithTransition("index.html");
+        }, 280);
+    } else {
+        renderSessionHeader();
+    }
+}
+
+function closeUserDropdown() {
+    const trigger = document.getElementById("userMenuTrigger");
+    const menu = document.getElementById("userAccountDropdown");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    if (menu) menu.hidden = true;
+}
+
+function bindGlobalUserMenuListeners() {
+    if (window._shkUserMenuListenersBound) return;
+    window._shkUserMenuListenersBound = true;
+
+    document.addEventListener("click", (e) => {
+        const wrapper = e.target.closest(".user-menu-wrapper");
+        if (!wrapper) {
+            closeUserDropdown();
+        }
+
+        const logoutTrigger = e.target.closest(".js-logout-action");
+        if (logoutTrigger) {
+            e.preventDefault();
+            closeUserDropdown();
+            handleLogout();
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        const menu = document.getElementById("userAccountDropdown");
+        const trigger = document.getElementById("userMenuTrigger");
+        if (!menu || menu.hidden) return;
+
+        if (e.key === "Escape") {
+            e.preventDefault();
+            closeUserDropdown();
+            if (trigger) trigger.focus();
+            return;
+        }
+
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            const items = Array.from(menu.querySelectorAll('[role="menuitem"]'));
+            if (items.length === 0) return;
+            e.preventDefault();
+            const currentIndex = items.indexOf(document.activeElement);
+            let nextIndex = 0;
+            if (e.key === "ArrowDown") {
+                nextIndex =
+                    currentIndex >= 0 ? (currentIndex + 1) % items.length : 0;
+            } else {
+                nextIndex =
+                    currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+            }
+            items[nextIndex].focus();
+        }
+    });
+}
+
+function renderSessionHeader() {
+    bindGlobalUserMenuListeners();
+
+    const user = getCurrentUser();
+    const currentPage = getCurrentPageName();
+    const loginRedirectHref =
+        currentPage === "login.html" || currentPage === "registro.html"
+            ? "login.html"
+            : `login.html?redirect=${encodeURIComponent(getCurrentRelativeUrl())}`;
+
+    // 1. Cabecera escritorio/tablet (.nav-links)
+    const headerSlot =
+        document.querySelector(".nav-links .js-session-header-slot") ||
+        document.querySelector(".nav-links .user-pill");
+
+    if (headerSlot) {
+        if (!user) {
+            const guestWrap = document.createElement("div");
+            guestWrap.className = "session-auth-actions js-session-header-slot";
+            guestWrap.innerHTML = `
+                <a href="${loginRedirectHref}" class="nav-pill nav-auth-login">Iniciar sesión</a>
+                <a href="registro.html" class="nav-pill nav-auth-register">Crear cuenta</a>
+            `;
+            headerSlot.replaceWith(guestWrap);
+        } else {
+            const firstName = getFirstName(user.nombre);
+            const initial = getUserInitial(user.nombre);
+            const accountPages = [
+                "perfil.html",
+                "pedidos.html",
+                "favoritos.html",
+                "direcciones.html",
+                "configuracion.html",
+            ];
+            const isAccountPage = accountPages.includes(currentPage);
+
+            const menuWrap = document.createElement("div");
+            menuWrap.className = "user-menu-wrapper js-session-header-slot";
+            menuWrap.innerHTML = `
+                <button
+                    type="button"
+                    class="user-pill user-menu-trigger${isAccountPage ? " active" : ""}"
+                    id="userMenuTrigger"
+                    aria-expanded="false"
+                    aria-haspopup="menu"
+                    aria-controls="userAccountDropdown"
+                >
+                    <span class="user-initial" aria-hidden="true">${initial}</span>
+                    <span>${firstName.toUpperCase()}</span>
+                    <span class="user-caret">${getSvgIcon("chevronDown", 12)}</span>
+                </button>
+                <div class="user-dropdown-menu" id="userAccountDropdown" role="menu" hidden>
+                    <div class="user-dropdown-header">
+                        <strong>${user.nombre}</strong>
+                        <span>${user.email}</span>
+                    </div>
+                    <a href="perfil.html" class="user-dropdown-item${currentPage === "perfil.html" ? " active" : ""}" role="menuitem">
+                        ${getSvgIcon("user", 15)}
+                        <span>Mi perfil</span>
+                    </a>
+                    <a href="pedidos.html" class="user-dropdown-item${currentPage === "pedidos.html" ? " active" : ""}" role="menuitem">
+                        ${getSvgIcon("orders", 15)}
+                        <span>Mis pedidos</span>
+                    </a>
+                    <a href="favoritos.html" class="user-dropdown-item${currentPage === "favoritos.html" ? " active" : ""}" role="menuitem">
+                        ${getSvgIcon("heart", 15)}
+                        <span>Mis favoritos</span>
+                    </a>
+                    <a href="direcciones.html" class="user-dropdown-item${currentPage === "direcciones.html" ? " active" : ""}" role="menuitem">
+                        ${getSvgIcon("pin", 15)}
+                        <span>Mis direcciones</span>
+                    </a>
+                    <a href="configuracion.html" class="user-dropdown-item${currentPage === "configuracion.html" ? " active" : ""}" role="menuitem">
+                        ${getSvgIcon("settings", 15)}
+                        <span>Configuración</span>
+                    </a>
+                    <div class="user-dropdown-divider" role="separator"></div>
+                    <button type="button" class="user-dropdown-item user-dropdown-logout js-logout-action" role="menuitem">
+                        ${getSvgIcon("logout", 15)}
+                        <span>Cerrar sesión</span>
+                    </button>
+                </div>
+            `;
+            headerSlot.replaceWith(menuWrap);
+
+            const triggerBtn = menuWrap.querySelector("#userMenuTrigger");
+            const dropdownMenu = menuWrap.querySelector("#userAccountDropdown");
+            if (triggerBtn && dropdownMenu) {
+                triggerBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const willOpen = dropdownMenu.hidden;
+                    dropdownMenu.hidden = !willOpen;
+                    triggerBtn.setAttribute(
+                        "aria-expanded",
+                        willOpen ? "true" : "false",
+                    );
+                });
+            }
+        }
+    }
+
+    // 2. Drawer móvil (#mobileDrawer)
+    const drawerNav = document.querySelector("#mobileDrawer .drawer-nav");
+    if (drawerNav) {
+        drawerNav
+            .querySelectorAll(".js-drawer-register-link")
+            .forEach((node) => node.remove());
+
+        const authNode =
+            drawerNav.querySelector(".js-drawer-auth-link") ||
+            drawerNav.querySelector('.drawer-link[href^="login.html"]');
+
+        if (authNode) {
+            if (!user) {
+                const loginLink = document.createElement("a");
+                loginLink.href = loginRedirectHref;
+                loginLink.className = "drawer-link js-drawer-auth-link";
+                loginLink.innerHTML = `Iniciar sesión ${getSvgIcon("chevronRight", 15)}`;
+
+                const registerLink = document.createElement("a");
+                registerLink.href = "registro.html";
+                registerLink.className =
+                    "drawer-link drawer-link-cta js-drawer-register-link";
+                registerLink.innerHTML = `Crear cuenta ${getSvgIcon("chevronRight", 15)}`;
+
+                authNode.replaceWith(loginLink);
+                loginLink.insertAdjacentElement("afterend", registerLink);
+            } else {
+                const logoutBtn = document.createElement("button");
+                logoutBtn.type = "button";
+                logoutBtn.className =
+                    "drawer-link drawer-logout-btn js-drawer-auth-link js-logout-action";
+                logoutBtn.innerHTML = `Cerrar sesión ${getSvgIcon("logout", 15)}`;
+                authNode.replaceWith(logoutBtn);
+            }
+        }
+    }
+
+    // 3. Sidebar de cuenta (.profile-nav-list)
+    const sidebarAuth =
+        document.querySelector(".profile-nav-list .js-sidebar-auth-action") ||
+        document.querySelector('.profile-nav-list a.profile-nav-btn[href^="login.html"]');
+    if (sidebarAuth) {
+        if (user) {
+            const logoutSideBtn = document.createElement("button");
+            logoutSideBtn.type = "button";
+            logoutSideBtn.className =
+                "profile-nav-btn js-sidebar-auth-action js-logout-action";
+            logoutSideBtn.innerHTML = `<span>${getSvgIcon("logout", 16)} Cerrar sesión</span>`;
+            sidebarAuth.replaceWith(logoutSideBtn);
+        } else {
+            const loginSideLink = document.createElement("a");
+            loginSideLink.href = loginRedirectHref;
+            loginSideLink.className =
+                "profile-nav-btn js-sidebar-auth-action";
+            loginSideLink.innerHTML = `<span>${getSvgIcon("user", 16)} Iniciar sesión</span>`;
+            sidebarAuth.replaceWith(loginSideLink);
+        }
+    }
+}
+
+function renderSessionUserInfo() {
+    const user = getCurrentUser();
+    if (!user) return;
+
+    const firstName = getFirstName(user.nombre);
+    const initial = getUserInitial(user.nombre);
+    const page = getCurrentPageName();
+
+    document.querySelectorAll(".profile-avatar").forEach((avatar) => {
+        avatar.setAttribute("role", "img");
+        avatar.setAttribute("aria-label", `Avatar de ${user.nombre}`);
+        avatar.innerHTML = `<span class="profile-avatar-initial" aria-hidden="true">${initial}</span>`;
+    });
+
+    if (page === "perfil.html" || page === "pedidos.html") {
+        const userInfo = document.querySelector(".profile-user-info");
+        if (userInfo) {
+            const h1 = userInfo.querySelector("h1");
+            const paragraphs = userInfo.querySelectorAll("p");
+            if (h1) h1.textContent = `¡Hola, ${firstName}!`;
+            if (paragraphs[0]) paragraphs[0].textContent = user.email;
+            if (paragraphs[1])
+                paragraphs[1].textContent = formatMemberSince(user.creado);
+        }
+    }
+
+    if (page === "perfil.html") {
+        document.title = `Mi Perfil — Shamakito | Espacio de ${firstName}`;
+        const editableFields = document.querySelectorAll(
+            "#datos .js-editable-field",
+        );
+        if (editableFields[0]) editableFields[0].textContent = user.nombre;
+        if (editableFields[1]) editableFields[1].textContent = user.email;
+    }
+}
+
+/* ==========================================================================
    MOBILE & TABLET DRAWER + GLOBAL DELEGATION
    ========================================================================== */
 function initNavigation() {
     updateCartBadges();
     updateFavBadges();
+    renderSessionHeader();
 
     const header = document.querySelector(".site-header");
     if (header) {
@@ -834,7 +1760,11 @@ function initProductDetailPage() {
     if (buyNowBtn) {
         buyNowBtn.addEventListener("click", () => {
             addToCart(product.id, qty);
-            navigateWithTransition("checkout.html");
+            if (!isLoggedIn()) {
+                openAuthGateModal("checkout.html");
+            } else {
+                navigateWithTransition("checkout.html");
+            }
         });
     }
 
@@ -1030,7 +1960,11 @@ function initCartPage() {
 
     if (checkoutBtn) {
         checkoutBtn.addEventListener("click", () => {
-            navigateWithTransition("checkout.html");
+            if (!isLoggedIn()) {
+                openAuthGateModal("checkout.html");
+            } else {
+                navigateWithTransition("checkout.html");
+            }
         });
     }
 
@@ -1057,10 +1991,16 @@ function initCollapsibleAddressBoxes() {
                 );
                 if (stateCaption) {
                     stateCaption.textContent = isOpen
-                        ? "Open · Dirección guardada"
-                        : "Closed · Dirección guardada";
+                        ? stateCaption.dataset.captionOpen ||
+                          "Dirección de envío"
+                        : stateCaption.dataset.captionClosed ||
+                          "Dirección de envío";
                 }
             });
+        }
+
+        if (box.getAttribute("data-managed") === "checkout") {
+            return;
         }
 
         box.querySelectorAll(".js-address-option").forEach((opt) => {
@@ -1083,7 +2023,7 @@ function initCollapsibleAddressBoxes() {
                 const label = opt.getAttribute("data-label") || "Casa";
                 const addr =
                     opt.getAttribute("data-address") ||
-                    "Av. Los Álamos 123, dpto. 201 · Demostrativa";
+                    "Av. Los Álamos 123, dpto. 201 · Miraflores, Lima";
                 if (titleEl) titleEl.textContent = label;
                 if (subEl) subEl.textContent = addr;
                 showToast(`Dirección seleccionada: ${label}`);
@@ -1091,7 +2031,7 @@ function initCollapsibleAddressBoxes() {
         });
     });
 
-    // Shipping / Selector radio cards (Frame 3 Selectores)
+    // Shipping / Selector radio cards
     document.querySelectorAll(".js-selector-group").forEach((group) => {
         group.querySelectorAll(".js-selector-card").forEach((card) => {
             card.addEventListener("click", () => {
@@ -1201,84 +2141,659 @@ function initCheckoutPage() {
     const confirmBtn = document.getElementById("confirmOrderPrimaryBtn");
     if (!confirmBtn) return;
 
+    const user = getCurrentUser();
+    if (!user) return;
+
     const checkoutItemsContainer = document.getElementById("checkoutItemsList");
     const checkoutSubtotalEl = document.getElementById("checkoutSubtotal");
+    const checkoutShippingLabelEl = document.getElementById("checkoutShippingLabel");
+    const checkoutShippingValEl = document.getElementById("checkoutShippingVal");
+    const checkoutDiscountRow = document.getElementById("checkoutDiscountRow");
+    const checkoutDiscountLabelEl = document.getElementById("checkoutDiscountLabel");
     const checkoutDiscountEl = document.getElementById("checkoutDiscount");
     const checkoutTotalEl = document.getElementById("checkoutTotal");
 
-    // Render Cart items in Checkout
+    const addressBox = document.getElementById("checkoutCollapsibleAddressBox");
+    const addressOptionList = document.getElementById("checkoutAddressOptionList");
+    const newAddressForm = document.getElementById("checkoutNewAddressForm");
+    const addrEtiquetaInput = document.getElementById("addrEtiqueta");
+    const addrDireccionInput = document.getElementById("addrDireccion");
+    const addrDistritoInput = document.getElementById("addrDistrito");
+    const addrReferenciaInput = document.getElementById("addrReferencia");
+    const addrSaveCheckbox = document.getElementById("addrSaveCheckbox");
+
+    const emailInput = document.getElementById("checkoutEmailInput");
+    const nameInput = document.getElementById("checkoutNameInput");
+    const nameErrorEl = document.getElementById("checkoutNameError");
+    const shippingGroup = document.getElementById("checkoutShippingGroup");
+    const shippingDomicilioSub = document.getElementById("shippingDomicilioSub");
+    const paymentGroup = document.getElementById("checkoutPaymentGroup");
+    const paymentCardNote = document.getElementById("checkoutPaymentCardNote");
+
     const cart = getCart();
     const coupon = getCoupon();
-    const itemsToRender =
-        cart.length > 0 ? cart : [{ id: "caja-de-encaje", qty: 1 }];
 
-    if (checkoutItemsContainer) {
-        checkoutItemsContainer.innerHTML = itemsToRender
-            .map((item) => {
-                const p =
-                    SHAMAKITO_PRODUCTS.find((prod) => prod.id === item.id) ||
-                    SHAMAKITO_PRODUCTS[0];
-                return `
-        <article class="demo-order-item-card">
-          <div class="demo-order-thumb">
-            <img src="${p.image}" alt="${p.title}">
-          </div>
-          <div class="demo-order-info">
-            <h4>${p.title}</h4>
-            <p>Cantidad: ${item.qty} · Pedido demostrativo</p>
-          </div>
-          <div class="demo-order-price">S/.${(p.price * item.qty).toFixed(2)}</div>
-        </article>
-      `;
-            })
-            .join("");
+    // 1. Contact prefill from current session user
+    if (emailInput) {
+        emailInput.value = user.email || "";
+        emailInput.dispatchEvent(new Event("blur"));
+    }
+    if (nameInput) {
+        nameInput.value = user.nombre || "";
     }
 
-    const subtotal = itemsToRender.reduce((acc, item) => {
-        const p =
-            SHAMAKITO_PRODUCTS.find((prod) => prod.id === item.id) ||
-            SHAMAKITO_PRODUCTS[0];
-        return acc + p.price * item.qty;
-    }, 0);
-    const discount = coupon === "SHAMAKITO10" ? subtotal * 0.1 : 0;
-    const total = Math.max(0, subtotal - discount);
+    // 2. Cart items & empty state (without fallback default product)
+    let subtotal = 0;
+    let discount = 0;
+    let shippingMethod = "domicilio";
+    let paymentMethod = "Yape / Plin";
 
-    if (checkoutSubtotalEl)
-        checkoutSubtotalEl.textContent = `S/. ${subtotal.toFixed(2)}`;
-    if (checkoutDiscountEl)
-        checkoutDiscountEl.textContent = `− S/. ${discount.toFixed(2)}`;
-    if (checkoutTotalEl)
-        checkoutTotalEl.textContent = `S/. ${total.toFixed(2)}`;
+    if (cart.length === 0) {
+        if (checkoutItemsContainer) {
+            checkoutItemsContainer.innerHTML = renderEmptyStateMarkup({
+                icon: "bag",
+                title: "Tu carrito está vacío",
+                text: "Agrega productos Montessori antes de finalizar tu compra.",
+                ctaLabel: "Ir al catálogo",
+                ctaHref: "catalogo.html",
+            });
+        }
+        confirmBtn.disabled = true;
+        confirmBtn.classList.add("is-disabled");
+    } else {
+        if (checkoutItemsContainer) {
+            checkoutItemsContainer.innerHTML = cart
+                .map((item) => {
+                    const p = SHAMAKITO_PRODUCTS.find((prod) => prod.id === item.id);
+                    if (!p) return "";
+                    subtotal += p.price * item.qty;
+                    return `
+                        <article class="demo-order-item-card">
+                            <div class="demo-order-thumb">
+                                <img src="${p.image}" alt="${p.title}">
+                            </div>
+                            <div class="demo-order-info">
+                                <h4>${p.title}</h4>
+                                <p>Cantidad: ${item.qty}</p>
+                            </div>
+                            <div class="demo-order-price">S/ ${(p.price * item.qty).toFixed(2)}</div>
+                        </article>
+                    `;
+                })
+                .join("");
+        } else {
+            subtotal = cart.reduce((acc, item) => {
+                const p = SHAMAKITO_PRODUCTS.find((prod) => prod.id === item.id);
+                return acc + (p ? p.price * item.qty : 0);
+            }, 0);
+        }
+        discount = coupon === "SHAMAKITO10" ? subtotal * 0.1 : 0;
+    }
 
+    function updateCheckoutTotals() {
+        const isEmpty = cart.length === 0;
+        const domicilioCost = !isEmpty && subtotal < 100 ? 10 : 0;
+        const envio = isEmpty ? 0 : shippingMethod === "recojo" ? 0 : domicilioCost;
+        const total = isEmpty ? 0 : Math.max(0, subtotal - discount + envio);
+
+        if (shippingDomicilioSub) {
+            shippingDomicilioSub.textContent =
+                subtotal >= 100
+                    ? "S/ 0.00 (Gratis) · Lima 1–2 días, provincias 3–5 días"
+                    : "S/ 10.00 · Lima 1–2 días, provincias 3–5 días";
+        }
+
+        if (checkoutSubtotalEl) {
+            checkoutSubtotalEl.textContent = `S/ ${subtotal.toFixed(2)}`;
+        }
+        if (checkoutShippingLabelEl) {
+            checkoutShippingLabelEl.textContent =
+                shippingMethod === "recojo" ? "Recojo en tienda" : "Envío a domicilio";
+        }
+        if (checkoutShippingValEl) {
+            checkoutShippingValEl.textContent =
+                envio === 0 ? "S/ 0.00 (GRATIS)" : `S/ ${envio.toFixed(2)}`;
+            const shippingRow = checkoutShippingValEl.closest(".summary-row");
+            if (shippingRow) {
+                shippingRow.classList.toggle("free", envio === 0);
+            }
+        }
+        if (checkoutDiscountRow) {
+            checkoutDiscountRow.style.display = !isEmpty && discount > 0 ? "flex" : "none";
+            if (checkoutDiscountLabelEl) {
+                checkoutDiscountLabelEl.textContent = `Descuento ${coupon}`;
+            }
+            if (checkoutDiscountEl) {
+                checkoutDiscountEl.textContent = `− S/ ${discount.toFixed(2)}`;
+            }
+        }
+        if (checkoutTotalEl) {
+            checkoutTotalEl.textContent = `S/ ${total.toFixed(2)}`;
+        }
+    }
+
+    updateCheckoutTotals();
+
+    // 3. Address selector for current user
+    const addresses = Array.isArray(user.direcciones) ? user.direcciones : [];
+    let selectedAddress =
+        addresses.find((a) => a && a.principal) || addresses[0] || null;
+    let usingCustomAddress = addresses.length === 0;
+
+    function updateTriggerDisplay(addr) {
+        if (!addressBox || !addr) return;
+        const titleEl = addressBox.querySelector(".js-address-title");
+        const subEl = addressBox.querySelector(".js-address-sub");
+        if (titleEl) titleEl.textContent = addr.etiqueta || "Dirección";
+        if (subEl) subEl.textContent = `${addr.direccion} · ${addr.distrito}`;
+    }
+
+    if (addresses.length > 0 && addressBox && addressOptionList) {
+        addressBox.hidden = false;
+        if (newAddressForm) newAddressForm.hidden = true;
+        updateTriggerDisplay(selectedAddress);
+
+        const optionsMarkup = addresses
+            .map((addr) => {
+                const isSelected = selectedAddress && selectedAddress.id === addr.id;
+                const fullAddr = `${addr.direccion} · ${addr.distrito}`;
+                return `
+                    <button
+                        type="button"
+                        class="address-option-item js-address-option ${isSelected ? "selected" : ""}"
+                        data-address-id="${addr.id}"
+                    >
+                        <span>
+                            ${isSelected ? getSvgIcon("check", 14) : getSvgIcon("building", 15)}
+                            <span>${addr.etiqueta} · ${fullAddr}</span>
+                        </span>
+                        ${
+                            addr.principal
+                                ? `<span class="cat-pill-tag">Principal</span>`
+                                : `<span class="address-choose-label">Elegir</span>`
+                        }
+                    </button>
+                `;
+            })
+            .join("");
+
+        addressOptionList.innerHTML =
+            optionsMarkup +
+            `
+            <button type="button" class="address-option-item add-new js-address-option" data-address-new="true">
+                <span>+ Usar otra dirección</span>
+                <span class="address-new-label">Ingresar nueva</span>
+            </button>
+        `;
+
+        addressOptionList.addEventListener("click", (e) => {
+            const opt = e.target.closest(".js-address-option");
+            if (!opt) return;
+
+            addressOptionList
+                .querySelectorAll(".js-address-option")
+                .forEach((b) => b.classList.remove("selected"));
+            opt.classList.add("selected");
+
+            if (opt.dataset.addressNew === "true") {
+                usingCustomAddress = true;
+                if (newAddressForm) newAddressForm.hidden = false;
+                if (addrEtiquetaInput) addrEtiquetaInput.focus();
+                return;
+            }
+
+            const found = addresses.find((a) => a.id === opt.dataset.addressId);
+            if (found) {
+                selectedAddress = found;
+                usingCustomAddress = false;
+                if (newAddressForm) newAddressForm.hidden = true;
+                updateTriggerDisplay(found);
+                showToast(`Dirección seleccionada: ${found.etiqueta}`);
+            }
+        });
+    } else if (addressBox && newAddressForm) {
+        addressBox.hidden = true;
+        newAddressForm.hidden = false;
+        usingCustomAddress = true;
+    }
+
+    // 4. Shipping & payment selectors
+    if (shippingGroup) {
+        shippingGroup.addEventListener("click", (e) => {
+            const card = e.target.closest(".js-selector-card");
+            if (!card || card.classList.contains("disabled")) return;
+            shippingMethod = card.getAttribute("data-shipping") || "domicilio";
+            updateCheckoutTotals();
+        });
+    }
+
+    if (paymentGroup) {
+        paymentGroup.addEventListener("click", (e) => {
+            const card = e.target.closest(".js-selector-card");
+            if (!card || card.classList.contains("disabled")) return;
+            paymentMethod = card.getAttribute("data-payment") || "Yape / Plin";
+            if (paymentCardNote) {
+                paymentCardNote.hidden = paymentMethod !== "Tarjeta Visa / MC";
+            }
+        });
+    }
+
+    // Live clear errors on custom address inputs and name input
+    const requiredAddressFields = [
+        { input: addrEtiquetaInput, msg: "Ingresa una etiqueta (ej. Casa u Oficina)." },
+        { input: addrDireccionInput, msg: "Ingresa la dirección exacta." },
+        { input: addrDistritoInput, msg: "Ingresa el distrito y ciudad." },
+        { input: addrReferenciaInput, msg: "Ingresa una referencia de entrega." },
+    ];
+
+    function setFieldValidity(inputEl, errorMessage) {
+        if (!inputEl) return true;
+        const card = inputEl.closest(".shk-field-card");
+        const errEl = card ? card.querySelector(".shk-error-msg") : null;
+        const ok = Boolean(inputEl.value.trim());
+        if (card) {
+            card.classList.remove("state-focus", "state-success", "state-error");
+            card.classList.add(ok ? "state-success" : "state-error");
+        }
+        inputEl.setAttribute("aria-invalid", ok ? "false" : "true");
+        if (errEl) {
+            errEl.textContent = ok ? "" : errorMessage;
+            errEl.hidden = ok;
+        }
+        return ok;
+    }
+
+    requiredAddressFields.forEach(({ input, msg }) => {
+        if (!input) return;
+        input.addEventListener("input", () => {
+            if (input.value.trim()) setFieldValidity(input, msg);
+        });
+        input.addEventListener("blur", () => {
+            if (usingCustomAddress && shippingMethod === "domicilio") {
+                setFieldValidity(input, msg);
+            }
+        });
+    });
+
+    if (nameInput) {
+        nameInput.addEventListener("input", () => {
+            if (nameInput.value.trim() && nameErrorEl) {
+                nameErrorEl.hidden = true;
+                nameInput.setAttribute("aria-invalid", "false");
+                nameInput.closest(".shk-field-card")?.classList.remove("state-error");
+            }
+        });
+    }
+
+    // 5. Confirm order
     confirmBtn.addEventListener("click", () => {
-        if (confirmBtn.classList.contains("is-loading")) return;
+        if (confirmBtn.disabled || confirmBtn.classList.contains("is-loading")) {
+            return;
+        }
+        if (cart.length === 0) return;
+
+        // Validate email
+        const emailVal = emailInput ? emailInput.value.trim() : "";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+            if (emailInput) {
+                emailInput.dispatchEvent(new Event("blur"));
+                emailInput.focus();
+            }
+            showToast("Verifica tu correo electrónico de contacto");
+            return;
+        }
+
+        // Validate name
+        const nameVal = nameInput ? nameInput.value.trim() : "";
+        if (!nameVal) {
+            if (nameErrorEl) {
+                nameErrorEl.textContent = "Ingresa el nombre completo del titular.";
+                nameErrorEl.hidden = false;
+            }
+            if (nameInput) {
+                nameInput.setAttribute("aria-invalid", "true");
+                nameInput.closest(".shk-field-card")?.classList.add("state-error");
+                nameInput.focus();
+            }
+            return;
+        }
+
+        // Validate address when delivering to home with custom address form
+        let finalAddressText = "Recojo en tienda · Taller Miraflores, Lima";
+        let finalDistrito = "Miraflores, Lima";
+
+        if (shippingMethod === "domicilio") {
+            if (usingCustomAddress) {
+                let firstInvalid = null;
+                requiredAddressFields.forEach(({ input, msg }) => {
+                    const ok = setFieldValidity(input, msg);
+                    if (!ok && !firstInvalid) firstInvalid = input;
+                });
+                if (firstInvalid) {
+                    firstInvalid.focus();
+                    showToast("Completa los datos de tu dirección de envío");
+                    return;
+                }
+                const etq = addrEtiquetaInput.value.trim();
+                const dir = addrDireccionInput.value.trim();
+                const dist = addrDistritoInput.value.trim();
+                const ref = addrReferenciaInput.value.trim();
+                finalAddressText = `${etq} · ${dir} · ${dist}`;
+                finalDistrito = dist;
+
+                if (addrSaveCheckbox && addrSaveCheckbox.checked) {
+                    const users = getUsers();
+                    const uIdx = users.findIndex((u) => u && u.id === user.id);
+                    if (uIdx >= 0) {
+                        const existingDirs = Array.isArray(users[uIdx].direcciones)
+                            ? users[uIdx].direcciones
+                            : [];
+                        existingDirs.push({
+                            id: `dir-${Date.now()}`,
+                            etiqueta: etq,
+                            direccion: dir,
+                            distrito: dist,
+                            referencia: ref,
+                            principal: existingDirs.length === 0,
+                        });
+                        users[uIdx].direcciones = existingDirs;
+                        saveUsers(users);
+                    }
+                }
+            } else if (selectedAddress) {
+                finalAddressText = `${selectedAddress.etiqueta} · ${selectedAddress.direccion} · ${selectedAddress.distrito}`;
+                finalDistrito = selectedAddress.distrito || "Lima";
+            }
+        }
+
+        const envio = shippingMethod === "recojo" ? 0 : subtotal < 100 ? 10 : 0;
+        const total = Math.max(0, subtotal - discount + envio);
+        const nowIso = new Date().toISOString();
+        const codigo = getNextOrderCode();
+
+        const orderItems = cart
+            .map((item) => {
+                const p = SHAMAKITO_PRODUCTS.find((prod) => prod.id === item.id);
+                if (!p) return null;
+                return { id: p.id, qty: item.qty, precio: p.price };
+            })
+            .filter(Boolean);
+
+        const newOrder = {
+            codigo,
+            userId: user.id,
+            fecha: nowIso,
+            items: orderItems,
+            subtotal,
+            descuento: discount,
+            cupon: discount > 0 ? coupon : null,
+            envio,
+            total,
+            direccion: finalAddressText,
+            distrito: finalDistrito,
+            metodoEnvio:
+                shippingMethod === "recojo"
+                    ? "Recojo en tienda"
+                    : "Envío a domicilio",
+            metodoPago: paymentMethod,
+            estado: "preparacion",
+            historial: [{ estado: "preparacion", fecha: nowIso }],
+        };
+
+        const orders = getOrders();
+        orders.unshift(newOrder);
+        saveOrders(orders);
+        saveCart([]);
+
+        confirmBtn.disabled = true;
         confirmBtn.classList.add("is-loading");
-        confirmBtn.innerHTML = `<span class="btn-spinner"></span> <span>Confirmando pedido...</span>`;
-        showToast("Procesando pedido #SHK-2026-001...");
+        confirmBtn.setAttribute("aria-busy", "true");
+        confirmBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span> <span>Confirmando pedido...</span>`;
+
         setTimeout(() => {
-            navigateWithTransition("pedidos.html?nuevo=SHK-2026-001");
-        }, 850);
+            navigateWithTransition(
+                `pedido-confirmado.html?codigo=${encodeURIComponent(codigo)}`,
+            );
+        }, 750);
     });
 }
 
 /* ==========================================================================
-   MIS PEDIDOS PAGE (pedidos.html — Matches docx_media/image26.png)
+   ORDER CONFIRMED PAGE (pedido-confirmado.html — FASE 2)
+   ========================================================================== */
+function initOrderConfirmedPage() {
+    const container = document.getElementById("orderConfirmedContainer");
+    if (!container) return;
+
+    const user = getCurrentUser();
+    if (!user) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const code = (params.get("codigo") || "").trim();
+    const order = getOrders().find(
+        (o) => o && o.codigo === code && o.userId === user.id,
+    );
+
+    if (!order) {
+        container.innerHTML = `
+            <div class="container" style="padding: 56px 28px;">
+                <section class="order-confirmed-card order-confirmed-not-found">
+                    <div class="shk-empty-icon-circle">${getSvgIcon("alertCircle", 28)}</div>
+                    <h1>No encontramos ese pedido</h1>
+                    <p>El comprobante solicitado no existe o no pertenece a tu cuenta actual.</p>
+                    <div class="order-confirmed-actions">
+                        <a href="pedidos.html" class="btn btn-cta">Ver mis pedidos</a>
+                        <a href="catalogo.html" class="btn btn-outline">Seguir comprando</a>
+                    </div>
+                </section>
+            </div>
+        `;
+        return;
+    }
+
+    const firstName = getFirstName(user.nombre);
+    const itemsHtml = (order.items || [])
+        .map((item) => {
+            const p = SHAMAKITO_PRODUCTS.find((prod) => prod.id === item.id);
+            const title = p ? p.title : item.id;
+            const image = p ? p.image : "assets/img/prod-caja-encaje.jpg";
+            const unitPrice = Number(item.precio || (p ? p.price : 0));
+            return `
+                <article class="demo-order-item-card">
+                    <div class="demo-order-thumb">
+                        <img src="${image}" alt="${title}">
+                    </div>
+                    <div class="demo-order-info">
+                        <h4>${title}</h4>
+                        <p>Cantidad: ${item.qty} · Unitario S/ ${unitPrice.toFixed(2)}</p>
+                    </div>
+                    <div class="demo-order-price">S/ ${(unitPrice * item.qty).toFixed(2)}</div>
+                </article>
+            `;
+        })
+        .join("");
+
+    container.innerHTML = `
+        <div class="container" style="padding-bottom: 64px;">
+            <nav class="breadcrumb-bar" aria-label="Migas de pan">
+                <ol class="breadcrumb-list">
+                    <li><a href="index.html">Inicio</a></li>
+                    <li>/</li>
+                    <li><a href="pedidos.html">Mis pedidos</a></li>
+                    <li>/</li>
+                    <li class="breadcrumb-current">Pedido #${order.codigo}</li>
+                </ol>
+            </nav>
+
+            <section class="order-confirmed-card">
+                <div class="order-confirmed-header">
+                    <div class="order-confirmed-check-circle">${getSvgIcon("checkCircle", 34)}</div>
+                    <span class="order-confirmed-code-badge">Pedido #${order.codigo}</span>
+                    <h1>¡Gracias por tu compra, ${firstName}!</h1>
+                    <p>Registramos tu pedido y enviamos el detalle a <strong>${user.email}</strong>.</p>
+                </div>
+
+                <div class="order-confirmed-meta-grid">
+                    <div class="order-confirmed-meta-box">
+                        <small>Entrega estimada</small>
+                        <strong>${getEstimatedDeliveryText(order)}</strong>
+                    </div>
+                    <div class="order-confirmed-meta-box">
+                        <small>${order.metodoEnvio}</small>
+                        <strong>${order.direccion}</strong>
+                    </div>
+                    <div class="order-confirmed-meta-box">
+                        <small>Medio de pago</small>
+                        <strong>${order.metodoPago}</strong>
+                    </div>
+                </div>
+
+                <div class="order-confirmed-layout">
+                    <div class="order-confirmed-items">
+                        <h2>Resumen de productos</h2>
+                        <div class="order-confirmed-items-list">${itemsHtml}</div>
+                    </div>
+
+                    <aside class="cart-summary-card">
+                        <div class="summary-header">
+                            <span class="summary-icon">${getSvgIcon("orders", 17)}</span>
+                            <div>
+                                <h3>Detalle del pago</h3>
+                                <p>${formatOrderDate(order.fecha)}</p>
+                            </div>
+                        </div>
+
+                        <div class="summary-rows">
+                            <div class="summary-row">
+                                <span>Subtotal</span>
+                                <strong>S/ ${Number(order.subtotal).toFixed(2)}</strong>
+                            </div>
+                            ${
+                                order.descuento > 0
+                                    ? `<div class="summary-row discount">
+                                           <span>Descuento ${order.cupon || ""}</span>
+                                           <strong>− S/ ${Number(order.descuento).toFixed(2)}</strong>
+                                       </div>`
+                                    : ""
+                            }
+                            <div class="summary-row ${order.envio === 0 ? "free" : ""}">
+                                <span>${order.metodoEnvio}</span>
+                                <strong>${order.envio === 0 ? "S/ 0.00 (GRATIS)" : `S/ ${Number(order.envio).toFixed(2)}`}</strong>
+                            </div>
+                        </div>
+
+                        <div class="summary-total-row">
+                            <div>
+                                <strong>Total pagado</strong>
+                                <small>Comprobante #${order.codigo}</small>
+                            </div>
+                            <div class="summary-total-price">S/ ${Number(order.total).toFixed(2)}</div>
+                        </div>
+
+                        <div class="order-confirmed-actions">
+                            <a href="pedidos.html?nuevo=${encodeURIComponent(order.codigo)}" class="btn btn-cta" style="width: 100%;">Ver mis pedidos</a>
+                            <a href="catalogo.html" class="btn btn-outline" style="width: 100%;">Seguir comprando</a>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+        </div>
+    `;
+}
+
+/* ==========================================================================
+   MIS PEDIDOS PAGE (pedidos.html — FASE 2: Datos reales en localStorage)
    ========================================================================== */
 function initOrdersPage() {
     const ordersContainer = document.getElementById("ordersPageContainer");
-    if (!ordersContainer) return;
+    const ordersListContainer = document.getElementById("ordersListContainer");
+    if (!ordersContainer || !ordersListContainer) return;
 
-    const filterPills = ordersContainer.querySelectorAll(
-        ".js-order-filter-pill",
-    );
+    const user = getCurrentUser();
+    if (!user) return;
+
+    const filterPills = ordersContainer.querySelectorAll(".js-order-filter-pill");
     const searchInput = document.getElementById("ordersSearchInput");
-    const cards = ordersContainer.querySelectorAll(".js-order-card");
     const countEl = document.getElementById("ordersResultCount");
+    const kpiPrepEl = document.getElementById("kpiPreparacionCount");
+    const kpiPrepSubEl = document.getElementById("kpiPreparacionSub");
+    const kpiEnvEl = document.getElementById("kpiEnviadosCount");
+    const kpiEnvSubEl = document.getElementById("kpiEnviadosSub");
+    const kpiEntEl = document.getElementById("kpiEntregadosCount");
+    const kpiEntSubEl = document.getElementById("kpiEntregadosSub");
+    const newBanner = document.getElementById("ordersNewBanner");
+    const newBannerText = document.getElementById("ordersNewBannerText");
+    const newBannerLink = document.getElementById("ordersNewBannerLink");
+
+    const params = new URLSearchParams(window.location.search);
+    const highlightedCode = (params.get("nuevo") || "").trim();
 
     let activeFilter = "todos";
     let searchQuery = "";
+    let hasScrolledToNew = false;
+
+    function getStatusMeta(status) {
+        const map = {
+            preparacion: { label: "En preparación", pillClass: "received" },
+            enviados: { label: "En camino", pillClass: "in-transit" },
+            entregados: { label: "Entregado", pillClass: "delivered" },
+            cancelados: { label: "Cancelado", pillClass: "cancelled" },
+        };
+        return map[status] || map.preparacion;
+    }
+
+    function buildTimelineMarkup(order) {
+        const hist = Array.isArray(order.historial) ? order.historial : [];
+        const findDate = (st) => {
+            const found = hist.find((h) => h && h.estado === st);
+            return found ? formatOrderDate(found.fecha) : "";
+        };
+
+        if (order.estado === "cancelados") {
+            return `
+                <div class="order-timeline js-order-timeline">
+                    <div class="timeline-step done">
+                        <strong>1. Pedido recibido</strong>
+                        <span>${findDate("preparacion") || formatOrderDate(order.fecha)}</span>
+                    </div>
+                    <div class="timeline-step cancelled">
+                        <strong>2. Pedido cancelado</strong>
+                        <span>${findDate("cancelados") || "Cancelado por el cliente"}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        const prepDone = true;
+        const sentDone = order.estado === "enviados" || order.estado === "entregados";
+        const delivDone = order.estado === "entregados";
+        const envioLabel =
+            order.envio === 0 ? "Gratis" : `S/ ${Number(order.envio).toFixed(2)}`;
+
+        return `
+            <div class="order-timeline js-order-timeline">
+                <div class="timeline-step done">
+                    <strong>1. Pedido recibido</strong>
+                    <span>${formatOrderDate(order.fecha)}</span>
+                </div>
+                <div class="timeline-step ${prepDone ? "done" : ""}">
+                    <strong>2. En preparación</strong>
+                    <span>Control de calidad madera</span>
+                </div>
+                <div class="timeline-step ${sentDone ? "done" : ""}">
+                    <strong>3. ${order.metodoEnvio === "Recojo en tienda" ? "Listo para recojo" : "En camino"}</strong>
+                    <span>${findDate("enviados") || `${order.metodoEnvio} (${envioLabel})`}</span>
+                </div>
+                <div class="timeline-step ${delivDone ? "done" : ""}">
+                    <strong>4. Entregado</strong>
+                    <span>${findDate("entregados") || order.distrito || "Lima"}</span>
+                </div>
+            </div>
+        `;
+    }
 
     function filterOrders() {
+        const cards = ordersListContainer.querySelectorAll(".js-order-card");
         let visibleCount = 0;
         cards.forEach((card) => {
             const status = card.getAttribute("data-status") || "";
@@ -1301,6 +2816,162 @@ function initOrdersPage() {
         }
     }
 
+    function renderOrders() {
+        const userOrders = getOrders()
+            .filter((o) => o && o.userId === user.id)
+            .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+        const prepOrders = userOrders.filter((o) => o.estado === "preparacion");
+        const sentOrders = userOrders.filter((o) => o.estado === "enviados");
+        const delivOrders = userOrders.filter((o) => o.estado === "entregados");
+
+        if (kpiPrepEl) kpiPrepEl.textContent = String(prepOrders.length);
+        if (kpiPrepSubEl) {
+            kpiPrepSubEl.textContent =
+                prepOrders.length > 0
+                    ? `Pedido #${prepOrders[0].codigo}`
+                    : "Sin pedidos pendientes";
+        }
+        if (kpiEnvEl) kpiEnvEl.textContent = String(sentOrders.length);
+        if (kpiEnvSubEl) {
+            kpiEnvSubEl.textContent =
+                sentOrders.length > 0
+                    ? `En ruta · ${sentOrders[0].distrito || "Lima"}`
+                    : "Ninguno en tránsito";
+        }
+        if (kpiEntEl) kpiEntEl.textContent = String(delivOrders.length);
+        if (kpiEntSubEl) {
+            kpiEntSubEl.textContent =
+                delivOrders.length > 0 ? "Recibidos conforme" : "Aún sin entregas";
+        }
+
+        const matchedNewOrder = highlightedCode
+            ? userOrders.find((o) => o.codigo === highlightedCode)
+            : null;
+        if (newBanner) {
+            if (matchedNewOrder) {
+                newBanner.hidden = false;
+                if (newBannerText) {
+                    newBannerText.innerHTML = `El pedido <strong>#${matchedNewOrder.codigo}</strong> fue registrado correctamente.`;
+                }
+                if (newBannerLink) {
+                    newBannerLink.href = `pedido-confirmado.html?codigo=${encodeURIComponent(matchedNewOrder.codigo)}`;
+                }
+            } else {
+                newBanner.hidden = true;
+            }
+        }
+
+        if (userOrders.length === 0) {
+            ordersListContainer.innerHTML = renderEmptyStateMarkup({
+                icon: "orders",
+                title: "Aún no tienes pedidos",
+                text: "Cuando realices tu primera compra Montessori podrás seguir cada etapa aquí.",
+                ctaLabel: "Explorar productos",
+                ctaHref: "catalogo.html",
+            });
+            if (countEl) countEl.textContent = "0 resultados";
+            return;
+        }
+
+        ordersListContainer.innerHTML = userOrders
+            .map((order, idx) => {
+                const items = Array.isArray(order.items) ? order.items : [];
+                const firstItem = items[0];
+                const firstProduct = firstItem
+                    ? SHAMAKITO_PRODUCTS.find((p) => p.id === firstItem.id)
+                    : null;
+                const thumbImg = firstProduct
+                    ? firstProduct.image
+                    : "assets/img/prod-caja-encaje.jpg";
+                const thumbAlt = firstProduct ? firstProduct.title : "Pedido Shamakito";
+                const summaryNames = items
+                    .map((item) => {
+                        const p = SHAMAKITO_PRODUCTS.find((prod) => prod.id === item.id);
+                        return `${p ? p.title : item.id} (×${item.qty})`;
+                    })
+                    .join(" · ");
+
+                const statusMeta = getStatusMeta(order.estado);
+                const isNew = Boolean(
+                    highlightedCode && order.codigo === highlightedCode,
+                );
+                const showTimelineOpen = isNew || idx === 0;
+
+                return `
+                    <article
+                        class="order-detail-card js-order-card ${isNew ? "highlighted" : ""}"
+                        data-status="${order.estado}"
+                        data-order-code="${order.codigo}"
+                    >
+                        <div class="order-detail-top">
+                            <div style="display: flex; align-items: center; gap: 14px;">
+                                <div class="order-thumb" style="width: 68px; height: 58px;">
+                                    <img src="${thumbImg}" alt="${thumbAlt}">
+                                </div>
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                        <strong style="font-family: var(--font-heading); font-size: 17px;">#${order.codigo}</strong>
+                                        <span class="order-status-pill ${statusMeta.pillClass}">${statusMeta.label}</span>
+                                    </div>
+                                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+                                        ${summaryNames}
+                                    </p>
+                                    <small style="font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+                                        ${getSvgIcon("pin", 14)}
+                                        <span>${formatOrderDate(order.fecha)} · ${order.direccion} · ${order.metodoPago}</span>
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div style="text-align: right;">
+                                <small style="display: block; font-size: 11px; color: var(--text-muted); font-family: var(--font-heading);">TOTAL</small>
+                                <strong style="font-family: var(--font-heading); font-size: 20px;">S/ ${Number(order.total).toFixed(2)}</strong>
+                                <div class="order-card-actions">
+                                    <button
+                                        type="button"
+                                        class="cat-link-pill js-toggle-timeline"
+                                        aria-expanded="${showTimelineOpen ? "true" : "false"}"
+                                    >
+                                        <span>${showTimelineOpen ? "Ocultar seguimiento" : "Ver seguimiento"}</span>
+                                        ${
+                                            showTimelineOpen
+                                                ? `<svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>`
+                                                : getSvgIcon("chevronDown", 14)
+                                        }
+                                    </button>
+                                    ${
+                                        order.estado === "preparacion"
+                                            ? `<button type="button" class="btn-cancel-order js-cancel-order-btn" data-code="${order.codigo}">Cancelar pedido</button>`
+                                            : ""
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="order-timeline-wrap" style="display: ${showTimelineOpen ? "block" : "none"};">
+                            ${buildTimelineMarkup(order)}
+                        </div>
+                    </article>
+                `;
+            })
+            .join("");
+
+        filterOrders();
+
+        if (matchedNewOrder && !hasScrolledToNew) {
+            hasScrolledToNew = true;
+            const targetCard = ordersListContainer.querySelector(
+                `[data-order-code="${matchedNewOrder.codigo}"]`,
+            );
+            if (targetCard) {
+                setTimeout(() => {
+                    targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+                }, 120);
+            }
+        }
+    }
+
     filterPills.forEach((pill) => {
         pill.addEventListener("click", () => {
             filterPills.forEach((p) => p.classList.remove("active"));
@@ -1317,22 +2988,48 @@ function initOrdersPage() {
         });
     }
 
-    // Toggle order timeline details
-    ordersContainer.querySelectorAll(".js-toggle-timeline").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const card = btn.closest(".js-order-card");
-            const timeline = card
-                ? card.querySelector(".js-order-timeline")
-                : null;
-            if (timeline) {
-                const isHidden = timeline.style.display === "none";
-                timeline.style.display = isHidden ? "grid" : "none";
-                btn.innerHTML = isHidden
+    ordersListContainer.addEventListener("click", (e) => {
+        const toggleBtn = e.target.closest(".js-toggle-timeline");
+        if (toggleBtn) {
+            const card = toggleBtn.closest(".js-order-card");
+            const wrap = card ? card.querySelector(".order-timeline-wrap") : null;
+            if (wrap) {
+                const isHidden = wrap.style.display === "none";
+                wrap.style.display = isHidden ? "block" : "none";
+                toggleBtn.setAttribute("aria-expanded", isHidden ? "true" : "false");
+                toggleBtn.innerHTML = isHidden
                     ? `<span>Ocultar seguimiento</span> <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>`
-                    : `<span>Ver seguimiento</span> <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`;
+                    : `<span>Ver seguimiento</span> ${getSvgIcon("chevronDown", 14)}`;
             }
-        });
+            return;
+        }
+
+        const cancelBtn = e.target.closest(".js-cancel-order-btn");
+        if (cancelBtn) {
+            const code = cancelBtn.getAttribute("data-code");
+            if (!code) return;
+            openCancelOrderModal(code, () => {
+                const orders = getOrders();
+                const target = orders.find(
+                    (o) => o && o.codigo === code && o.userId === user.id,
+                );
+                if (!target || target.estado !== "preparacion") return;
+                target.estado = "cancelados";
+                target.historial = Array.isArray(target.historial)
+                    ? target.historial
+                    : [];
+                target.historial.push({
+                    estado: "cancelados",
+                    fecha: new Date().toISOString(),
+                });
+                saveOrders(orders);
+                renderOrders();
+                showToast(`Pedido #${code} cancelado`);
+            });
+        }
     });
+
+    renderOrders();
 }
 
 /* ==========================================================================
@@ -1611,9 +3308,239 @@ function initAppleHomeAnimations() {
     }
 }
 
+/* ==========================================================================
+   LOGIN REAL (login.html — FASE 1)
+   ========================================================================== */
+function initLoginPage() {
+    const form = document.getElementById("loginForm");
+    if (!form) return;
+
+    const emailInput = document.getElementById("loginEmail");
+    const passwordInput = document.getElementById("loginPassword");
+    const emailCard = document.getElementById("loginEmailCard");
+    const passwordCard = document.getElementById("loginPasswordCard");
+    const emailValid = document.getElementById("loginEmailValid");
+    const emailError = document.getElementById("loginEmailError");
+    const passwordError = document.getElementById("loginPasswordError");
+    const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+    const rememberCheckbox = document.getElementById("loginRemember");
+    const formError = document.getElementById("loginFormError");
+    const submitBtn = document.getElementById("loginSubmitBtn");
+
+    function clearFormError() {
+        if (formError) {
+            formError.hidden = true;
+            formError.textContent = "";
+        }
+    }
+
+    function setCardState(card, state) {
+        if (!card) return;
+        card.classList.remove("state-focus", "state-success", "state-error");
+        if (state) card.classList.add(state);
+    }
+
+    function validateEmail(forceError) {
+        if (!emailInput) return false;
+        const val = emailInput.value.trim();
+        const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+
+        if (!val) {
+            if (forceError) {
+                setCardState(emailCard, "state-error");
+                emailInput.setAttribute("aria-invalid", "true");
+                if (emailError) {
+                    emailError.textContent = "Ingresa tu correo electrónico.";
+                    emailError.hidden = false;
+                }
+            } else {
+                setCardState(
+                    emailCard,
+                    document.activeElement === emailInput ? "state-focus" : "",
+                );
+                emailInput.setAttribute("aria-invalid", "false");
+                if (emailError) {
+                    emailError.textContent = "";
+                    emailError.hidden = true;
+                }
+            }
+            if (emailValid) emailValid.hidden = true;
+            return false;
+        }
+
+        if (isValid) {
+            setCardState(emailCard, "state-success");
+            emailInput.setAttribute("aria-invalid", "false");
+            if (emailValid) emailValid.hidden = false;
+            if (emailError) {
+                emailError.textContent = "";
+                emailError.hidden = true;
+            }
+            return true;
+        }
+
+        setCardState(emailCard, "state-error");
+        emailInput.setAttribute("aria-invalid", "true");
+        if (emailValid) emailValid.hidden = true;
+        if (emailError) {
+            emailError.textContent =
+                "Ingresa un correo electrónico válido (ej. nombre@correo.com).";
+            emailError.hidden = false;
+        }
+        return false;
+    }
+
+    function validatePassword(forceError) {
+        if (!passwordInput) return false;
+        const val = passwordInput.value;
+        const hasValue = val.length > 0;
+
+        if (!hasValue) {
+            if (forceError) {
+                setCardState(passwordCard, "state-error");
+                passwordInput.setAttribute("aria-invalid", "true");
+                if (passwordError) {
+                    passwordError.textContent = "Ingresa tu contraseña.";
+                    passwordError.hidden = false;
+                }
+            } else {
+                setCardState(
+                    passwordCard,
+                    document.activeElement === passwordInput
+                        ? "state-focus"
+                        : "",
+                );
+                passwordInput.setAttribute("aria-invalid", "false");
+                if (passwordError) {
+                    passwordError.textContent = "";
+                    passwordError.hidden = true;
+                }
+            }
+            return false;
+        }
+
+        setCardState(passwordCard, "state-success");
+        passwordInput.setAttribute("aria-invalid", "false");
+        if (passwordError) {
+            passwordError.textContent = "";
+            passwordError.hidden = true;
+        }
+        return true;
+    }
+
+    if (emailInput) {
+        emailInput.addEventListener("focus", () => {
+            if (!emailCard.classList.contains("state-error")) {
+                setCardState(emailCard, "state-focus");
+            }
+        });
+        emailInput.addEventListener("input", () => {
+            clearFormError();
+            validateEmail(false);
+        });
+        emailInput.addEventListener("blur", () => {
+            validateEmail(emailInput.value.trim().length > 0);
+        });
+    }
+
+    if (passwordInput) {
+        passwordInput.addEventListener("focus", () => {
+            if (!passwordCard.classList.contains("state-error")) {
+                setCardState(passwordCard, "state-focus");
+            }
+        });
+        passwordInput.addEventListener("input", () => {
+            clearFormError();
+            validatePassword(false);
+        });
+        passwordInput.addEventListener("blur", () => {
+            validatePassword(false);
+        });
+    }
+
+    if (togglePasswordBtn && passwordInput) {
+        togglePasswordBtn.addEventListener("click", () => {
+            const isHidden = passwordInput.type === "password";
+            passwordInput.type = isHidden ? "text" : "password";
+            togglePasswordBtn.setAttribute(
+                "aria-pressed",
+                isHidden ? "true" : "false",
+            );
+            togglePasswordBtn.setAttribute(
+                "aria-label",
+                isHidden ? "Ocultar contraseña" : "Mostrar contraseña",
+            );
+            togglePasswordBtn.innerHTML = getSvgIcon(
+                isHidden ? "eyeOff" : "eye",
+                18,
+            );
+        });
+    }
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (submitBtn && submitBtn.classList.contains("is-loading")) return;
+
+        clearFormError();
+        const isEmailOk = validateEmail(true);
+        const isPasswordOk = validatePassword(true);
+
+        if (!isEmailOk) {
+            if (emailInput) emailInput.focus();
+            return;
+        }
+        if (!isPasswordOk) {
+            if (passwordInput) passwordInput.focus();
+            return;
+        }
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add("is-loading");
+            submitBtn.setAttribute("aria-busy", "true");
+            submitBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span> <span>Iniciando sesión...</span>`;
+        }
+
+        setTimeout(() => {
+            const user = findUserByEmail(emailInput ? emailInput.value : "");
+            const passValue = passwordInput ? passwordInput.value : "";
+
+            if (!user || user.password !== passValue) {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove("is-loading");
+                    submitBtn.removeAttribute("aria-busy");
+                    submitBtn.textContent = "Iniciar sesión";
+                }
+                setCardState(passwordCard, "");
+                if (formError) {
+                    formError.textContent = "Correo o contraseña incorrectos";
+                    formError.hidden = false;
+                }
+                return;
+            }
+
+            const remember = Boolean(
+                rememberCheckbox && rememberCheckbox.checked,
+            );
+            setSession(user, remember);
+
+            const redirectParam = new URLSearchParams(
+                window.location.search,
+            ).get("redirect");
+            const destination = safeRedirect(redirectParam);
+            navigateWithTransition(destination);
+        }, 750);
+    });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+    if (!AUTH_ALLOWED) return;
     initPageTransitions();
     initNavigation();
+    consumeFlashToast();
+    renderSessionUserInfo();
+    initLoginPage();
     initAppleHomeAnimations();
     initCatalogPage();
     initProductDetailPage();
@@ -1621,6 +3548,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initCollapsibleAddressBoxes();
     initLiveFormValidation();
     initCheckoutPage();
+    initOrderConfirmedPage();
     initOrdersPage();
     initFavoritesPage();
     initProfilePage();

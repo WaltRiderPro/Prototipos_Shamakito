@@ -1,14 +1,14 @@
 @import url("https://fonts.googleapis.com/css2?family=ABeeZee:ital@0;1&family=Fredoka:wght@400;500;600;700&display=swap");
 
 :root {
-    /* Colors from Shamakito Design System v2 */
+    /* Shamakito Design System */
     --text-primary: #1f2937;
     --text-secondary: #4b5563;
     --text-muted: #6b7280;
     --action-primary: #1f2937;
-    --action-cta: #f97316;
-    --action-cta-hover: #ea580c;
-    --action-pressed: #f43f00;
+    --action-cta: #c2410c; /* DL-11: 5,2:1 con texto blanco (antes #f97316, 2,8:1) */
+    --action-cta-hover: #9a3412;
+    --action-pressed: #7c2d12;
     --surface-page: #fff7ed;
     --surface-hero: #fce5d0;
     --surface-hero-grad: linear-gradient(135deg, #fde8d5 0%, #fcdcc0 100%);
@@ -109,9 +109,6 @@ button {
     padding: 0 28px;
 }
 
-/* ==========================================================================
-   HEADER & NAVIGATION
-   ========================================================================== */
 .site-header {
     background: var(--surface-hero);
     position: sticky;
@@ -233,11 +230,10 @@ button {
     font-size: 11px;
 }
 
-/* Mobile & Tablet Controls */
 .menu-toggle {
     display: none;
-    width: 42px;
-    height: 42px;
+    width: 48px; /* DL-09: área táctil mínima */
+    height: 48px;
     border-radius: 12px;
     background: var(--surface-page);
     border: 1px solid var(--border-warm);
@@ -271,7 +267,6 @@ button {
     gap: 10px;
 }
 
-/* Mobile Navigation Drawer */
 .mobile-drawer-backdrop {
     position: fixed;
     inset: 0;
@@ -357,9 +352,6 @@ button {
     color: var(--action-cta);
 }
 
-/* ==========================================================================
-   BUTTONS & COMMON UI
-   ========================================================================== */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -429,7 +421,6 @@ button {
     font-size: 13px;
 }
 
-/* Breadcrumbs */
 .breadcrumb-bar {
     padding: 18px 0 12px;
     font-size: 13px;
@@ -454,7 +445,6 @@ button {
     color: var(--text-primary);
 }
 
-/* Section Headers */
 .section-eyebrow {
     display: inline-flex;
     align-items: center;
@@ -474,9 +464,6 @@ button {
     color: var(--text-primary);
 }
 
-/* ==========================================================================
-   PRODUCT CARDS (Shared across Home, Catalog, Related, Cart, Profile)
-   ========================================================================== */
 .product-card {
     background: var(--surface-card);
     border: 1px solid var(--border-warm);
@@ -644,9 +631,6 @@ button {
     color: var(--text-primary);
 }
 
-/* ==========================================================================
-   1. HOME PAGE (index.html)
-   ========================================================================== */
 .hero-home {
     background: var(--surface-hero);
     padding: 36px 0 64px;
@@ -726,7 +710,6 @@ button {
     object-fit: cover;
 }
 
-/* Stats Strip */
 .stats-section {
     padding: 40px 0 28px;
 }
@@ -768,7 +751,6 @@ button {
     color: var(--text-secondary);
 }
 
-/* Categories Section */
 .categories-section {
     padding: 36px 0 48px;
 }
@@ -840,7 +822,6 @@ button {
     object-fit: cover;
 }
 
-/* Purpose Section (¿Por qué Shamakito?) */
 .purpose-section {
     padding: 44px 0 56px;
 }
@@ -890,7 +871,6 @@ button {
     object-fit: cover;
 }
 
-/* Best Sellers Section */
 .bestsellers-section {
     padding: 28px 0 72px;
 }
@@ -901,10 +881,6 @@ button {
     gap: 22px;
     margin-top: 24px;
 }
-
-/* ==========================================================================
-   2. CATALOG PAGE (catalogo.html)
-   ========================================================================== */
 .catalog-hero {
     background: var(--surface-hero);
     padding: 28px 0 36px;
@@ -978,7 +954,6 @@ button {
     padding-bottom: 64px;
 }
 
-/* Filter Sidebar */
 .filter-sidebar {
     display: flex;
     flex-direction: column;
@@ -1156,7 +1131,6 @@ button {
     gap: 22px;
 }
 
-/* Pagination */
 .pagination-bar {
     display: flex;
     align-items: center;
@@ -1202,15 +1176,11 @@ button {
     padding: 0 8px;
 }
 
-/* Mobile/Tablet Collapsible Filter Trigger */
 .mobile-filter-bar {
     display: none;
     margin-bottom: 18px;
 }
 
-/* ==========================================================================
-   3. PRODUCT DETAIL PAGE (producto.html — Caja de Encaje)
-   ========================================================================== */
 .product-detail-top {
     display: grid;
     grid-template-columns: 78px 1.05fr 1fr;
@@ -1478,7 +1448,6 @@ button {
     color: var(--text-muted);
 }
 
-/* Trust Strip (3 cards) */
 .trust-strip {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1520,7 +1489,6 @@ button {
     color: var(--text-secondary);
 }
 
-/* 2-col Specs Cards */
 .specs-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1598,7 +1566,6 @@ button {
     font-weight: 700;
 }
 
-/* Montessori Banner Split */
 .montessori-banner {
     background: var(--surface-card);
     border: 1px solid var(--border-warm);
@@ -1640,7 +1607,6 @@ button {
     object-fit: cover;
 }
 
-/* Reviews Section */
 .reviews-section {
     margin-bottom: 52px;
 }
@@ -1783,9 +1749,6 @@ button {
     color: var(--text-muted);
 }
 
-/* ==========================================================================
-   4. CART PAGE (carrito.html)
-   ========================================================================== */
 .cart-hero {
     background: var(--surface-hero);
     padding: 28px 0 34px;
@@ -1993,7 +1956,6 @@ button {
     gap: 4px;
 }
 
-/* Coupon Box */
 .coupon-card {
     margin-top: 18px;
     background: var(--surface-card);
@@ -2053,7 +2015,6 @@ button {
     outline: none;
 }
 
-/* Cart Summary Sticky Card */
 .cart-summary-card {
     background: var(--surface-card);
     border: 1px solid var(--border-warm);
@@ -2189,9 +2150,6 @@ button {
     color: var(--text-secondary);
 }
 
-/* ==========================================================================
-   5. PROFILE PAGE (perfil.html)
-   ========================================================================== */
 .profile-hero {
     background: var(--surface-hero);
     padding: 28px 0 36px;
@@ -2442,9 +2400,22 @@ button {
     font-family: var(--font-heading);
     font-size: 11px;
     font-weight: 700;
-    padding: 4px 12px;
-    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+    border-radius: 6px; /* DL-08: etiqueta informativa, no botón */
     background: var(--surface-subtle);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: default;
+    user-select: none;
+}
+
+.order-status-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
 }
 
 .order-status-pill.in-transit {
@@ -2470,9 +2441,6 @@ button {
     gap: 18px;
 }
 
-/* ==========================================================================
-   6. LOGIN PAGE (login.html)
-   ========================================================================== */
 .login-page-body {
     min-height: 100vh;
     background: linear-gradient(90deg, #fcdcc0 0%, #fff7ed 50%, #fcdcc0 100%);
@@ -2605,9 +2573,6 @@ button {
     outline: 2px solid var(--text-primary);
 }
 
-/* ==========================================================================
-   SMOOTH PAGE TRANSITIONS (300ms Easing between HTML frames)
-   ========================================================================== */
 @view-transition {
     navigation: auto;
 }
@@ -2633,8 +2598,8 @@ button {
     }
     to {
         opacity: 1;
-        transform: translateY(0) scale(1);
-        filter: blur(0px);
+        transform: none;
+        filter: none;
     }
 }
 
@@ -2646,7 +2611,6 @@ button {
     animation: shamakitoPageIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Top Progress Bar during HTML navigation */
 .page-transition-bar {
     position: fixed;
     top: 0;
@@ -2668,7 +2632,6 @@ button {
     opacity: 1;
 }
 
-/* Universal JS + CSS Page Entry & Exit Easing (300ms) */
 body {
     animation: shamakitoPageIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
     transition:
@@ -2684,7 +2647,6 @@ body.page-leaving {
     pointer-events: none;
 }
 
-/* Staggered Section Reveal on Page Load */
 main > section,
 main > .container > section,
 .login-split-container {
@@ -2712,7 +2674,6 @@ main > section:nth-child(4) {
     }
 }
 
-/* Heart / Wishlist Pop Microinteraction */
 @keyframes heartPop {
     0% {
         transform: scale(1);
@@ -2730,9 +2691,6 @@ main > section:nth-child(4) {
     animation: heartPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ==========================================================================
-   7. CHECKOUT / CONFIRMAR PEDIDO (checkout.html & Frame 3 Components)
-   ========================================================================== */
 .checkout-hero {
     background: var(--surface-hero);
     padding: 26px 0 32px;
@@ -2813,7 +2771,6 @@ main > section:nth-child(4) {
     text-transform: uppercase;
 }
 
-/* Collapsible Saved Address Box (CAJA CONTRAIBLE - Frame 3 / image14) */
 .collapsible-address-box {
     background: var(--surface-card);
     border: 1.5px solid var(--border-warm);
@@ -2960,7 +2917,6 @@ main > section:nth-child(4) {
     color: var(--text-primary);
 }
 
-/* Form Validation States (Frame 2: Default, Focus, Success, Error) */
 .shk-field-card {
     background: var(--surface-card);
     border: 1.5px solid var(--border-warm);
@@ -3058,7 +3014,6 @@ main > section:nth-child(4) {
     color: var(--state-danger);
 }
 
-/* Selectores (Frame 3: Unselected, Selected, Disabled) */
 .selector-cards-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -3132,7 +3087,6 @@ main > section:nth-child(4) {
     padding-left: 28px;
 }
 
-/* Frame 3 Demo Order Item Card */
 .demo-order-item-card {
     background: var(--surface-card);
     border: 1.5px solid var(--border-warm);
@@ -3175,7 +3129,6 @@ main > section:nth-child(4) {
     font-weight: 700;
 }
 
-/* Primary & Secondary Button States (Frame 3: Default, Hover, Pressed, Disabled, Loading) */
 @keyframes btnSpin {
     to {
         transform: rotate(360deg);
@@ -3244,7 +3197,7 @@ main > section:nth-child(4) {
     font-size: 16px;
     padding: 14px 26px;
     border-radius: var(--radius-pill);
-    border: 1.5px solid var(--border-warm);
+    border: 2px solid var(--text-secondary); /* DL-07: borde visible */
     transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
     display: inline-flex;
     align-items: center;
@@ -3271,9 +3224,6 @@ main > section:nth-child(4) {
     cursor: not-allowed;
 }
 
-/* ==========================================================================
-   8. MIS PEDIDOS PAGE (pedidos.html — Matches docx_media/image26.png)
-   ========================================================================== */
 .orders-flow-banner {
     background: #fde8d5;
     border: 1px solid #f8c69c;
@@ -3396,9 +3346,6 @@ main > section:nth-child(4) {
     font-size: 12px;
 }
 
-/* ==========================================================================
-   9. TABLET HORIZONTAL FILTER PILLS BAR (Matches Tablet_Tablet_Catalog.pdf)
-   ========================================================================== */
 .tablet-filter-pills-bar {
     display: none;
     align-items: center;
@@ -3428,9 +3375,6 @@ main > section:nth-child(4) {
     border-color: var(--action-cta);
 }
 
-/* ==========================================================================
-   10. DESIGN SYSTEM V2 SHOWCASE PAGE (design-system.html — Frame 1, 2, 3)
-   ========================================================================== */
 .ds-section-card {
     background: var(--surface-card);
     border: 1.5px solid var(--border-warm);
@@ -3496,9 +3440,6 @@ main > section:nth-child(4) {
     text-decoration: underline;
 }
 
-/* ==========================================================================
-   FOOTER (Shared across all pages)
-   ========================================================================== */
 .site-footer {
     margin-top: auto;
     background: var(--surface-subtle);
@@ -3580,7 +3521,6 @@ main > section:nth-child(4) {
     gap: 18px;
 }
 
-/* Toast Notification */
 .toast-notification {
     position: fixed;
     bottom: 24px;
@@ -3607,9 +3547,6 @@ main > section:nth-child(4) {
     opacity: 1;
 }
 
-/* ==========================================================================
-   TABLET BREAKPOINT (768px - 1024px) — Matches Tablet PDFs
-   ========================================================================== */
 @media (max-width: 1024px) {
     .menu-toggle {
         display: inline-flex;
@@ -3716,9 +3653,6 @@ main > section:nth-child(4) {
     }
 }
 
-/* ==========================================================================
-   MOBILE BREAKPOINT (< 768px) — Matches Celular PDFs
-   ========================================================================== */
 @media (max-width: 767px) {
     .container {
         padding: 0 18px;
@@ -3896,9 +3830,6 @@ main > section:nth-child(4) {
     }
 }
 
-/* ==========================================================================
-   APPLE-STYLE SCROLL CHOREOGRAPHY & INTERACTIVE SHOWCASE (index.html)
-   ========================================================================== */
 .site-header.scrolled {
     background: rgba(252, 229, 208, 0.82);
     backdrop-filter: saturate(180%) blur(20px);
@@ -3906,7 +3837,6 @@ main > section:nth-child(4) {
     box-shadow: 0 8px 30px rgba(31, 41, 55, 0.08);
 }
 
-/* Universal Scroll-Reveal with Apple Spring Curve */
 .apple-reveal {
     opacity: 0;
     transform: translateY(38px) scale(0.965);
@@ -3925,7 +3855,6 @@ main > section:nth-child(4) {
     filter: blur(0px);
 }
 
-/* Hero Apple Stage with Parallax & Floating Glass Pills */
 .hero-home-apple {
     position: relative;
     overflow: hidden;
@@ -4062,7 +3991,6 @@ main > section:nth-child(4) {
     animation: scrollDotBounce 1.8s ease-in-out infinite;
 }
 
-/* Apple Bento Stat Cards */
 .apple-stat-bento {
     background: var(--surface-card);
     border: 1px solid var(--border-warm);
@@ -4099,7 +4027,6 @@ main > section:nth-child(4) {
     opacity: 1;
 }
 
-/* Inner Image Zoom-Out on Scroll for Categories */
 .apple-zoom-card .category-img img {
     transform: scale(1.14);
     transition: transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -4113,7 +4040,6 @@ main > section:nth-child(4) {
     transform: scale(1.06);
 }
 
-/* Apple-Style Pinned Sticky Scrollytelling Section (¿Por qué Shamakito?) */
 .apple-scrolly-grid {
     display: grid;
     grid-template-columns: 1fr 1.05fr;
@@ -4263,5 +4189,785 @@ main > section:nth-child(4) {
 @media (max-width: 767px) {
     .apple-floating-badge {
         display: none;
+    }
+}
+
+/* ==========================================================================
+   FASE 1: SESIÓN SIMULADA, CABECERA DINÁMICA Y LOGIN REAL
+   ========================================================================== */
+body.auth-guard-pending {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    animation: none !important;
+}
+
+.session-auth-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.nav-auth-login,
+.nav-auth-register {
+    min-height: 48px;
+}
+
+.nav-auth-register {
+    background: var(--action-cta);
+    color: var(--surface-white);
+    border-color: var(--action-cta);
+}
+
+.nav-auth-register:hover {
+    background: var(--action-cta-hover);
+    border-color: var(--action-cta-hover);
+    color: var(--surface-white);
+}
+
+.user-menu-wrapper {
+    position: relative;
+}
+
+.user-menu-trigger {
+    min-height: 48px;
+    cursor: pointer;
+}
+
+.user-menu-trigger .user-caret {
+    display: inline-flex;
+    align-items: center;
+    transition: transform 0.2s ease;
+}
+
+.user-menu-trigger[aria-expanded="true"] .user-caret {
+    transform: rotate(180deg);
+}
+
+.user-dropdown-menu[hidden] {
+    display: none;
+}
+
+.user-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 248px;
+    background: var(--surface-white);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-soft);
+    padding: 8px;
+    z-index: 150;
+}
+
+.user-dropdown-header {
+    padding: 10px 12px 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 6px;
+}
+
+.user-dropdown-header strong {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.user-dropdown-header span {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text-primary);
+    text-align: left;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.user-dropdown-item:hover,
+.user-dropdown-item.active {
+    background: var(--surface-subtle);
+    color: var(--action-cta);
+}
+
+.user-dropdown-divider {
+    height: 1px;
+    background: var(--border-subtle);
+    margin: 6px 4px;
+}
+
+.user-dropdown-logout {
+    color: var(--state-danger);
+}
+
+.user-dropdown-logout:hover {
+    background: var(--surface-subtle);
+    color: var(--state-danger);
+}
+
+.drawer-link {
+    min-height: 48px;
+}
+
+.drawer-link-cta {
+    background: var(--action-cta);
+    border-color: var(--action-cta);
+    color: var(--surface-white);
+}
+
+.drawer-link-cta:hover {
+    background: var(--action-cta-hover);
+    border-color: var(--action-cta-hover);
+    color: var(--surface-white);
+}
+
+.drawer-logout-btn {
+    width: 100%;
+    color: var(--state-danger);
+    text-align: left;
+}
+
+button.profile-nav-btn {
+    width: 100%;
+    min-height: 48px;
+    text-align: left;
+    color: var(--state-danger);
+}
+
+.profile-avatar-initial {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-subtle);
+    color: var(--action-cta);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 40px;
+}
+
+.login-field-card {
+    padding: 14px 16px;
+}
+
+.login-field-card .shk-input-box {
+    min-height: 52px;
+    padding: 4px 8px 4px 14px;
+}
+
+.login-field-card .shk-input-box input {
+    min-height: 44px;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.login-field-card .shk-valid-pill[hidden],
+.login-field-card .shk-error-msg[hidden] {
+    display: none;
+}
+
+.password-toggle-btn {
+    min-width: 48px;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.password-toggle-btn:hover {
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+}
+
+.login-options-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.login-remember-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    cursor: pointer;
+    font-family: var(--font-heading);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.login-remember-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--action-cta);
+    cursor: pointer;
+}
+
+.forgot-link {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--action-cta);
+}
+
+.forgot-link:hover {
+    color: var(--action-cta-hover);
+    text-decoration: underline;
+}
+
+.login-form-error[hidden] {
+    display: none;
+}
+
+.login-form-error {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-card);
+    border: 1.5px solid var(--state-danger);
+    color: var(--state-danger);
+    font-family: var(--font-heading);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.login-submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+}
+
+.login-submit-btn.is-loading {
+    background: var(--action-primary);
+    opacity: 0.92;
+    cursor: wait;
+    pointer-events: none;
+}
+
+.login-submit-btn:disabled {
+    cursor: not-allowed;
+}
+
+.login-demo-note {
+    margin-top: 18px;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-card);
+    border: 1px dashed var(--border-warm);
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.nav-pill:focus-visible,
+.user-pill:focus-visible,
+.user-dropdown-item:focus-visible,
+.password-toggle-btn:focus-visible,
+.login-remember-label input:focus-visible,
+.forgot-link:focus-visible,
+.login-submit-btn:focus-visible,
+.drawer-link:focus-visible,
+button.profile-nav-btn:focus-visible {
+    outline: 2.5px solid var(--action-cta);
+    outline-offset: 2px;
+}
+
+@media (max-width: 1024px) {
+    .session-auth-actions {
+        gap: 8px;
+    }
+
+    .nav-auth-login,
+    .nav-auth-register {
+        padding: 10px 14px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 767px) {
+    .login-options-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+}
+
+/* ==========================================================================
+   FASE 2: MODALES ACCESIBLES, CHECKOUT DINÁMICO, CONFIRMACIÓN Y PEDIDOS
+   ========================================================================== */
+.shk-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(31, 41, 55, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    /* El modal se monta en <html>, fuera de <body>: hereda aquí la tipografía base */
+    font-family: var(--font-body);
+    color: var(--text-primary);
+    line-height: 1.5;
+}
+
+.shk-modal-dialog {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    background: var(--surface-white);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: 32px 28px 28px;
+    outline: none;
+}
+
+.shk-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-page);
+    border: 1px solid var(--border-warm);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.shk-modal-close:hover {
+    background: var(--surface-subtle);
+    border-color: var(--action-cta);
+    color: var(--action-cta);
+}
+
+.shk-modal-body {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.shk-modal-icon-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-subtle);
+    color: var(--action-cta);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.shk-modal-icon-danger {
+    color: var(--state-danger);
+}
+
+.shk-modal-title {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text-primary);
+    padding: 0 24px;
+}
+
+.shk-modal-text {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 340px;
+}
+
+.shk-modal-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.shk-modal-actions .btn {
+    min-height: 48px;
+    width: 100%;
+}
+
+.shk-modal-actions-row {
+    flex-direction: row;
+}
+
+.shk-modal-link-btn {
+    min-height: 48px;
+    padding: 10px 16px;
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--action-cta);
+    text-decoration: underline;
+    border-radius: var(--radius-sm);
+}
+
+.shk-modal-link-btn:hover {
+    color: var(--action-cta-hover);
+}
+
+.btn-danger-outline {
+    background: var(--surface-white);
+    color: var(--state-danger);
+    border: 1.5px solid var(--state-danger);
+    padding: 12px 20px;
+    font-size: 14px;
+    min-height: 48px;
+}
+
+.btn-danger-outline:hover {
+    background: var(--surface-subtle);
+}
+
+/* Re-usable Empty State Pattern */
+.shk-empty-state {
+    text-align: center;
+    padding: 40px 24px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.shk-empty-icon-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-subtle);
+    color: var(--action-cta);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.shk-empty-state h1,
+.shk-empty-state h3 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.shk-empty-state p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 420px;
+    margin-bottom: 8px;
+}
+
+.shk-empty-state .btn {
+    min-height: 48px;
+}
+
+/* Checkout Dynamic Forms & Payment Note */
+.address-choose-label {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.address-new-label {
+    font-size: 12px;
+    color: var(--action-cta);
+    font-weight: 600;
+}
+
+.checkout-new-address-form[hidden],
+.checkout-payment-note[hidden],
+.orders-flow-banner[hidden] {
+    display: none;
+}
+
+.checkout-new-address-form {
+    margin-top: 16px;
+    padding: 18px;
+    border-radius: var(--radius-md);
+    background: var(--surface-page);
+    border: 1px dashed var(--border-warm);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.checkout-address-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.checkout-new-address-form .shk-error-msg[hidden],
+#checkoutNameError[hidden] {
+    display: none;
+}
+
+.checkout-save-addr-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    cursor: pointer;
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.checkout-save-addr-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--action-cta);
+    cursor: pointer;
+}
+
+.checkout-payment-note {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-warm);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.checkout-payment-note .icon-svg {
+    color: var(--action-cta);
+    flex-shrink: 0;
+}
+
+/* Order Confirmed Page (pedido-confirmado.html) */
+.order-confirmed-card {
+    background: var(--surface-white);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-xl);
+    padding: 36px 32px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.order-confirmed-not-found {
+    align-items: center;
+    text-align: center;
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+.order-confirmed-header {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.order-confirmed-check-circle {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-pill);
+    background: var(--state-success-bg);
+    color: var(--state-success);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.order-confirmed-code-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-subtle);
+    color: var(--action-cta);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.order-confirmed-header h1 {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.order-confirmed-header p {
+    font-size: 15px;
+    color: var(--text-secondary);
+}
+
+.order-confirmed-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.order-confirmed-meta-box {
+    background: var(--surface-card);
+    border: 1px solid var(--border-warm);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+}
+
+.order-confirmed-meta-box small {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
+
+.order-confirmed-meta-box strong {
+    font-size: 14px;
+    color: var(--text-primary);
+    line-height: 1.4;
+}
+
+.order-confirmed-layout {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.order-confirmed-items h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 14px;
+}
+
+.order-confirmed-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.order-confirmed-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.order-confirmed-actions .btn {
+    min-height: 48px;
+}
+
+/* Pedidos Cancellation & Dynamic Actions */
+.order-status-pill.cancelled {
+    background: var(--surface-subtle);
+    color: var(--state-danger);
+    border: 1px solid var(--border-warm);
+}
+
+.timeline-step.cancelled {
+    background: var(--surface-subtle);
+    border-color: var(--state-danger);
+    color: var(--state-danger);
+}
+
+.order-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.btn-cancel-order {
+    min-height: 48px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--state-danger);
+    background: var(--surface-white);
+    color: var(--state-danger);
+    font-family: var(--font-heading);
+    font-size: 12px;
+    font-weight: 700;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-cancel-order:hover {
+    background: var(--surface-subtle);
+}
+
+.shk-modal-close:focus-visible,
+.shk-modal-link-btn:focus-visible,
+.btn-cancel-order:focus-visible,
+.btn-danger-outline:focus-visible,
+.checkout-save-addr-label input:focus-visible {
+    outline: 2.5px solid var(--action-cta);
+    outline-offset: 2px;
+}
+
+@media (max-width: 1024px) {
+    .order-confirmed-meta-grid,
+    .order-confirmed-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 767px) {
+    .checkout-address-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .order-confirmed-card {
+        padding: 24px 18px;
+    }
+
+    .order-confirmed-header h1 {
+        font-size: 28px;
+    }
+
+    .shk-modal-actions-row {
+        flex-direction: column;
+    }
+
+    .order-card-actions {
+        justify-content: flex-start;
     }
 }
