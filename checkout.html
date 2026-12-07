@@ -631,10 +631,17 @@
                     <input
                       type="tel"
                       id="checkoutPhoneInput"
-                      placeholder="+51 999 888 777"
-                      value="+51 999 888 777"
+                      placeholder="+51 9XX XXX XXX"
+                      autocomplete="tel"
+                      aria-describedby="checkoutPhoneError"
                     />
                   </div>
+                  <p
+                    id="checkoutPhoneError"
+                    class="shk-error-msg"
+                    aria-live="polite"
+                    hidden
+                  ></p>
                 </div>
               </div>
             </section>

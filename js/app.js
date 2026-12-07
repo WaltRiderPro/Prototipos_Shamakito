@@ -191,12 +191,6 @@ const SHAMAKITO_PRODUCTS = [
     },
 ];
 
-const DEFAULT_CART = [
-    { id: "caja-de-encaje", qty: 1 },
-    { id: "carrito-pasajero", qty: 1 },
-    { id: "bloques-de-colores", qty: 1 },
-];
-
 const DEFAULT_FAVS = [
     "caja-de-encaje",
     "carrito-pasajero",
@@ -1107,25 +1101,62 @@ function initPageTransitions() {
 /* ==========================================================================
    STORAGE HELPERS (Cart, Coupon, Favorites)
    ========================================================================== */
+const CART_MAX_QTY = 12;
+
+function sanitizeCart(list) {
+    if (!Array.isArray(list)) return [];
+    const merged = [];
+    list.forEach((item) => {
+        if (!item || !SHAMAKITO_PRODUCTS.some((p) => p.id === item.id)) return;
+        const qty = Math.floor(Number(item.qty));
+        if (!Number.isFinite(qty) || qty < 1) return;
+        const existing = merged.find((i) => i.id === item.id);
+        if (existing) existing.qty = Math.min(CART_MAX_QTY, existing.qty + qty);
+        else merged.push({ id: item.id, qty: Math.min(CART_MAX_QTY, qty) });
+    });
+    return merged;
+}
+
+const NAME_ALLOWED_RE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+$/;
+
+function getPersonNameError(raw) {
+    const val = String(raw || "").trim().replace(/\s+/g, " ");
+    if (!val) return "Ingresa tu nombre completo.";
+    if (!NAME_ALLOWED_RE.test(val)) return "Usa solo letras y espacios en el nombre.";
+    if (val.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, "").length < 3)
+        return "El nombre debe tener al menos 3 letras.";
+    if (val.length > 60) return "El nombre no puede pasar de 60 caracteres.";
+    return "";
+}
+
+function cleanPersonName(raw) {
+    return String(raw || "").trim().replace(/\s+/g, " ");
+}
+
+// Celular peruano: 9 dígitos que empiezan en 9, con +51 opcional.
+function normalizePeruPhone(raw) {
+    let digits = String(raw || "").replace(/[\s().-]/g, "");
+    if (digits.startsWith("+51")) digits = digits.slice(3);
+    else if (digits.startsWith("51") && digits.length === 11) digits = digits.slice(2);
+    if (!/^9\d{8}$/.test(digits)) return null;
+    return `+51 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
+}
+
 function getCart() {
     try {
         const raw = localStorage.getItem(CART_STORAGE_KEY);
-        if (!raw) {
-            localStorage.setItem(
-                CART_STORAGE_KEY,
-                JSON.stringify(DEFAULT_CART),
-            );
-            return [...DEFAULT_CART];
-        }
-        return JSON.parse(raw);
+        if (!raw) return [];
+        return sanitizeCart(JSON.parse(raw));
     } catch (e) {
-        return [...DEFAULT_CART];
+        return [];
     }
 }
 
 function saveCart(cart) {
+    const clean = sanitizeCart(cart);
     try {
-        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(clean));
+        if (clean.length === 0) localStorage.removeItem(COUPON_STORAGE_KEY);
     } catch (e) {}
     updateCartBadges();
 }
@@ -1133,13 +1164,9 @@ function saveCart(cart) {
 function getCoupon() {
     try {
         const raw = localStorage.getItem(COUPON_STORAGE_KEY);
-        if (raw === null) {
-            localStorage.setItem(COUPON_STORAGE_KEY, "SHAMAKITO10");
-            return "SHAMAKITO10";
-        }
-        return raw;
+        return raw || "";
     } catch (e) {
-        return "SHAMAKITO10";
+        return "";
     }
 }
 
@@ -1290,16 +1317,25 @@ function showToast(message) {
 }
 
 function addToCart(productId, qty = 1) {
+    const prod = SHAMAKITO_PRODUCTS.find((p) => p.id === productId);
+    if (!prod) return false;
     const cart = getCart();
     const existing = cart.find((i) => i.id === productId);
-    if (existing) {
-        existing.qty += qty;
-    } else {
-        cart.push({ id: productId, qty });
+    const current = existing ? existing.qty : 0;
+    if (current >= CART_MAX_QTY) {
+        showToast(`Puedes llevar hasta ${CART_MAX_QTY} unidades de ${prod.title}`);
+        return false;
     }
+    const added = Math.min(qty, CART_MAX_QTY - current);
+    if (existing) existing.qty += added;
+    else cart.push({ id: productId, qty: added });
     saveCart(cart);
-    const prod = SHAMAKITO_PRODUCTS.find((p) => p.id === productId);
-    showToast(`${prod ? prod.title : "Producto"} agregado al carrito`);
+    showToast(
+        added < qty
+            ? `Agregamos ${added} y llegaste al máximo de ${CART_MAX_QTY} unidades`
+            : `${prod.title} agregado al carrito`,
+    );
+    return true;
 }
 
 /* ==========================================================================
@@ -1806,12 +1842,9 @@ function renderSessionUserInfo() {
 
     if (page === "configuracion.html") {
         const verifiedEmailEl = document.getElementById("configVerifiedEmail");
-        const liveEmailEl = document.getElementById("configLiveEmail");
         if (verifiedEmailEl) verifiedEmailEl.textContent = user.email;
-        if (liveEmailEl) {
-            liveEmailEl.value = user.email;
-            liveEmailEl.dispatchEvent(new Event("blur"));
-        }
+        const notifyEl = document.getElementById("cfgNotifyOrders");
+        if (notifyEl) notifyEl.checked = user.recibirAlertas !== false;
     }
 
     if (page === "perfil.html") {
@@ -1831,12 +1864,12 @@ function renderSessionUserInfo() {
         if (editableFields[1]) editableFields[1].textContent = user.email;
         if (editableFields[2]) {
             editableFields[2].textContent =
-                user.telefono || (user.esDemo ? "+51 999 888 777" : "Sin registrar");
+                user.telefono ||
+                (user.esDemo && user.telefono === undefined ? "+51 999 888 777" : "Sin registrar");
         }
         if (editableFields[3]) {
-            const firstDir = Array.isArray(user.direcciones)
-                ? user.direcciones[0]
-                : null;
+            const dirs = Array.isArray(user.direcciones) ? user.direcciones : [];
+            const firstDir = dirs.find((d) => d && d.principal) || dirs[0] || null;
             editableFields[3].textContent = firstDir
                 ? firstDir.distrito
                 : user.esDemo
@@ -2313,9 +2346,18 @@ function initProductDetailPage() {
 
     const params = new URLSearchParams(window.location.search);
     const prodId = params.get("id") || "caja-de-encaje";
-    const product =
-        SHAMAKITO_PRODUCTS.find((p) => p.id === prodId) ||
-        SHAMAKITO_PRODUCTS[0];
+    const product = SHAMAKITO_PRODUCTS.find((p) => p.id === prodId);
+    if (!product) {
+        document.title = "Producto no encontrado — Shamakito | Tienda Montessori";
+        detailContainer.innerHTML = `<div style="padding: 56px 0;">${renderEmptyStateMarkup({
+            icon: "bag",
+            title: "No encontramos este producto",
+            text: "Puede que el enlace esté incompleto o que el producto ya no esté disponible.",
+            ctaLabel: "Ver el catálogo",
+            ctaHref: "catalogo.html",
+        })}</div>`;
+        return;
+    }
 
     const mainImg = document.getElementById("detailMainImage");
     const titleEl = document.getElementById("detailTitle");
@@ -2402,9 +2444,11 @@ function initProductDetailPage() {
 
     if (plusBtn) {
         plusBtn.addEventListener("click", () => {
-            if (qty < 12) {
+            if (qty < CART_MAX_QTY) {
                 qty++;
                 updateQtyUI();
+            } else {
+                showToast(`Puedes llevar hasta ${CART_MAX_QTY} unidades por producto`);
             }
         });
     }
@@ -2475,10 +2519,10 @@ function initCartPage() {
         } else {
             cartListEl.innerHTML = cart
                 .map((item) => {
-                    const p =
-                        SHAMAKITO_PRODUCTS.find(
-                            (prod) => prod.id === item.id,
-                        ) || SHAMAKITO_PRODUCTS[0];
+                    const p = SHAMAKITO_PRODUCTS.find(
+                        (prod) => prod.id === item.id,
+                    );
+                    if (!p) return "";
                     const itemSub = p.price * item.qty;
                     return `
           <article class="cart-item-card" data-id="${p.id}">
@@ -2497,9 +2541,9 @@ function initCartPage() {
             <div class="cart-item-qty">
               <small>CANTIDAD</small>
               <div class="qty-stepper">
-                <button type="button" class="qty-btn js-cart-minus" data-id="${p.id}" aria-label="Disminuir">−</button>
+                <button type="button" class="qty-btn js-cart-minus" data-id="${p.id}" aria-label="Disminuir cantidad de ${p.title}">−</button>
                 <span class="qty-val">${item.qty}</span>
-                <button type="button" class="qty-btn plus js-cart-plus" data-id="${p.id}" aria-label="Aumentar">+</button>
+                <button type="button" class="qty-btn plus js-cart-plus" data-id="${p.id}" aria-label="Aumentar cantidad de ${p.title}">+</button>
               </div>
             </div>
             <div class="cart-item-subtotal">
@@ -2527,7 +2571,9 @@ function initCartPage() {
         const activeCouponLabel = couponResult.valid ? couponResult.code : "";
         const finalTotal = Math.max(0, subtotal - discount);
 
-        if (couponInput && coupon && !couponInput.value) {
+        if (couponInput && cart.length === 0) {
+            couponInput.value = "";
+        } else if (couponInput && coupon && !couponInput.value) {
             couponInput.value = activeCouponLabel;
         }
 
@@ -2573,7 +2619,9 @@ function initCartPage() {
             const id = plus.getAttribute("data-id");
             const cart = getCart();
             const item = cart.find((i) => i.id === id);
-            if (item) {
+            if (item && item.qty >= CART_MAX_QTY) {
+                showToast(`Puedes llevar hasta ${CART_MAX_QTY} unidades por producto`);
+            } else if (item) {
                 item.qty++;
                 saveCart(cart);
                 renderCart();
@@ -2660,6 +2708,10 @@ function initCartPage() {
 
     if (checkoutBtn) {
         checkoutBtn.addEventListener("click", () => {
+            if (getCart().length === 0) {
+                showToast("Agrega al menos un producto para continuar");
+                return;
+            }
             if (!isLoggedIn()) {
                 openAuthGateModal("checkout.html");
             } else {
@@ -2901,6 +2953,20 @@ function initCheckoutPage() {
     }
     if (nameInput) {
         nameInput.value = user.nombre || "";
+    }
+    const phoneInput = document.getElementById("checkoutPhoneInput");
+    const phoneErrorEl = document.getElementById("checkoutPhoneError");
+    if (phoneInput) {
+        phoneInput.value =
+            user.telefono ||
+            (user.esDemo && user.telefono === undefined ? "+51 999 888 777" : "");
+        phoneInput.addEventListener("input", () => {
+            if (phoneErrorEl && normalizePeruPhone(phoneInput.value)) {
+                phoneErrorEl.hidden = true;
+                phoneInput.setAttribute("aria-invalid", "false");
+                phoneInput.closest(".shk-field-card")?.classList.remove("state-error");
+            }
+        });
     }
 
     // 2. Cart items & empty state (without fallback default product)
@@ -3199,7 +3265,7 @@ function initCheckoutPage() {
 
     if (nameInput) {
         nameInput.addEventListener("input", () => {
-            if (nameInput.value.trim() && nameErrorEl) {
+            if (!getPersonNameError(nameInput.value) && nameErrorEl) {
                 nameErrorEl.hidden = true;
                 nameInput.setAttribute("aria-invalid", "false");
                 nameInput.closest(".shk-field-card")?.classList.remove("state-error");
@@ -3226,10 +3292,11 @@ function initCheckoutPage() {
         }
 
         // Validate name
-        const nameVal = nameInput ? nameInput.value.trim() : "";
-        if (!nameVal) {
+        const nameVal = nameInput ? cleanPersonName(nameInput.value) : "";
+        const nameMsg = getPersonNameError(nameVal);
+        if (nameMsg) {
             if (nameErrorEl) {
-                nameErrorEl.textContent = "Ingresa el nombre completo del titular.";
+                nameErrorEl.textContent = nameMsg.replace("tu nombre completo", "el nombre completo del titular");
                 nameErrorEl.hidden = false;
             }
             if (nameInput) {
@@ -3239,6 +3306,22 @@ function initCheckoutPage() {
             }
             return;
         }
+
+        // Validate phone (la agencia o el repartidor coordinan por celular)
+        const phoneVal = phoneInput ? normalizePeruPhone(phoneInput.value) : "";
+        if (phoneInput && !phoneVal) {
+            if (phoneErrorEl) {
+                phoneErrorEl.textContent = phoneInput.value.trim()
+                    ? "Ingresa un celular de 9 dígitos que empiece en 9."
+                    : "Ingresa un celular para coordinar la entrega.";
+                phoneErrorEl.hidden = false;
+            }
+            phoneInput.setAttribute("aria-invalid", "true");
+            phoneInput.closest(".shk-field-card")?.classList.add("state-error");
+            phoneInput.focus();
+            return;
+        }
+        if (phoneInput) phoneInput.value = phoneVal;
 
         // Validate address when delivering to home with custom address form
         let finalAddressText = "Recojo en tienda · Taller Miraflores, Lima";
@@ -3951,46 +4034,219 @@ function initProfilePage() {
     const editBtn = document.getElementById("editProfileBtn");
     if (!editBtn) return;
 
+    const fields = document.querySelectorAll("#datos .js-editable-field");
+    const nameEl = fields[0];
+    const phoneEl = fields[2];
+    if (!nameEl || !phoneEl) return;
+
+    const editIcon = `<svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
+    const saveIcon = `<svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+
     let editing = false;
-    editBtn.addEventListener("click", () => {
-        editing = !editing;
-        const fields = document.querySelectorAll(".js-editable-field");
-        if (editing) {
-            editBtn.innerHTML = `<svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> <span>Guardar cambios</span>`;
-            fields.forEach((el) => {
-                el.setAttribute("contenteditable", "true");
-                el.style.outline = "1.5px dashed var(--action-cta)";
-                el.style.padding = "2px 6px";
-                el.style.borderRadius = "6px";
-            });
-            fields[0]?.focus();
-        } else {
-            editBtn.innerHTML = `<svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> <span>Editar perfil</span>`;
-            fields.forEach((el) => {
-                el.removeAttribute("contenteditable");
-                el.style.outline = "none";
-                el.style.padding = "0";
-            });
-            const user = getCurrentUser();
-            if (user) {
-                const users = getUsers();
-                const idx = users.findIndex((u) => u && u.id === user.id);
-                if (idx >= 0) {
-                    const newName = fields[0]?.textContent.trim();
-                    const newPhone = fields[2]?.textContent.trim();
-                    if (newName && newName.length >= 3) {
-                        users[idx].nombre = newName;
-                    }
-                    if (newPhone) {
-                        users[idx].telefono = newPhone;
-                    }
-                    saveUsers(users);
-                    setSession(users[idx], getSession()?.recordar !== false);
-                    renderSessionHeader();
-                    renderSessionUserInfo();
-                }
+    let editors = [];
+
+    function buildEditor(el, { id, label, value, type, autocomplete, placeholder }) {
+        const wrap = document.createElement("div");
+        wrap.className = "profile-inline-edit";
+        wrap.innerHTML = `
+            <input id="${id}" class="profile-inline-input" type="${type}" autocomplete="${autocomplete}"
+                aria-label="${label}" aria-describedby="${id}Error" placeholder="${placeholder}">
+            <span id="${id}Error" class="shk-error-msg" role="alert" hidden></span>`;
+        const input = wrap.querySelector("input");
+        input.value = value;
+        input.addEventListener("input", () => setError(input, ""));
+        input.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                save();
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+                closeEditors();
             }
-            showToast("Datos personales actualizados");
+        });
+        el.hidden = true;
+        el.after(wrap);
+        return { el, wrap, input };
+    }
+
+    function setError(input, msg) {
+        const err = document.getElementById(`${input.id}Error`);
+        input.setAttribute("aria-invalid", msg ? "true" : "false");
+        input.classList.toggle("is-invalid", Boolean(msg));
+        if (err) {
+            err.textContent = msg;
+            err.hidden = !msg;
+        }
+    }
+
+    function closeEditors() {
+        editors.forEach(({ el, wrap }) => {
+            wrap.remove();
+            el.hidden = false;
+        });
+        editors = [];
+        editing = false;
+        editBtn.innerHTML = `${editIcon} <span>Editar perfil</span>`;
+    }
+
+    function open() {
+        const user = getCurrentUser();
+        if (!user) return;
+        editing = true;
+        editors = [
+            buildEditor(nameEl, {
+                id: "profileNameInput",
+                label: "Nombre completo",
+                value: user.nombre || "",
+                type: "text",
+                autocomplete: "name",
+                placeholder: "Nombre y apellidos",
+            }),
+            buildEditor(phoneEl, {
+                id: "profilePhoneInput",
+                label: "Teléfono celular",
+                value:
+                    user.telefono ||
+                    (user.esDemo && user.telefono === undefined ? "+51 999 888 777" : ""),
+                type: "tel",
+                autocomplete: "tel",
+                placeholder: "+51 9XX XXX XXX",
+            }),
+        ];
+        editBtn.innerHTML = `${saveIcon} <span>Guardar cambios</span>`;
+        editors[0].input.focus();
+    }
+
+    function save() {
+        const user = getCurrentUser();
+        if (!user) return;
+        const [nameEd, phoneEd] = editors;
+        const nameVal = cleanPersonName(nameEd.input.value);
+        const nameMsg = getPersonNameError(nameVal);
+        const phoneRaw = phoneEd.input.value.trim();
+        const phoneVal = phoneRaw ? normalizePeruPhone(phoneRaw) : "";
+        const phoneMsg =
+            phoneRaw && !phoneVal
+                ? "Ingresa un celular de 9 dígitos que empiece en 9."
+                : "";
+        setError(nameEd.input, nameMsg);
+        setError(phoneEd.input, phoneMsg);
+        if (nameMsg || phoneMsg) {
+            (nameMsg ? nameEd.input : phoneEd.input).focus();
+            return;
+        }
+
+        const users = getUsers();
+        const idx = users.findIndex((u) => u && u.id === user.id);
+        if (idx < 0) return;
+        const changed =
+            users[idx].nombre !== nameVal || (users[idx].telefono || "") !== phoneVal;
+        users[idx].nombre = nameVal;
+        users[idx].telefono = phoneVal;
+        saveUsers(users);
+        setSession(users[idx], getSession()?.recordar !== false);
+        closeEditors();
+        renderSessionHeader();
+        renderSessionUserInfo();
+        showToast(changed ? "Datos personales actualizados" : "No hiciste cambios");
+    }
+
+    editBtn.addEventListener("click", () => {
+        if (editing) save();
+        else open();
+    });
+}
+
+/* ==========================================================================
+   CONFIGURACIÓN (configuracion.html: contraseña y avisos)
+   ========================================================================== */
+function initConfigPage() {
+    const form = document.getElementById("configSecurityForm");
+    if (!form) return;
+
+    const currentInput = document.getElementById("cfgCurrentPassword");
+    const newInput = document.getElementById("cfgNewPassword");
+    const confirmInput = document.getElementById("cfgConfirmPassword");
+    const notifyInput = document.getElementById("cfgNotifyOrders");
+    const passInputs = [currentInput, newInput, confirmInput];
+
+    function setError(input, msg) {
+        if (!input) return;
+        const card = input.closest(".shk-field-card");
+        const err = document.getElementById(`${input.id}Error`);
+        input.setAttribute("aria-invalid", msg ? "true" : "false");
+        if (card) {
+            card.classList.remove("state-error", "state-success");
+            if (msg) card.classList.add("state-error");
+        }
+        if (err) {
+            err.textContent = msg;
+            err.hidden = !msg;
+        }
+    }
+
+    passInputs.forEach((input) =>
+        input?.addEventListener("input", () => setError(input, "")),
+    );
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const user = getCurrentUser();
+        if (!user) return;
+
+        const current = currentInput.value;
+        const next = newInput.value;
+        const confirm = confirmInput.value;
+        const wantsPasswordChange = Boolean(current || next || confirm);
+
+        if (wantsPasswordChange) {
+            const errors = [
+                !current
+                    ? "Ingresa tu contraseña actual."
+                    : current !== user.password
+                      ? "La contraseña actual no es correcta."
+                      : "",
+                !next
+                    ? "Ingresa la nueva contraseña."
+                    : next.length < 8 || !/[A-Za-z]/.test(next) || !/\d/.test(next)
+                      ? "Debe tener al menos 8 caracteres, una letra y un número."
+                      : next === current
+                        ? "La nueva contraseña debe ser distinta de la actual."
+                        : "",
+                !confirm
+                    ? "Repite la nueva contraseña."
+                    : confirm !== next
+                      ? "Las contraseñas no coinciden."
+                      : "",
+            ];
+            passInputs.forEach((input, i) => setError(input, errors[i]));
+            const firstBad = errors.findIndex(Boolean);
+            if (firstBad >= 0) {
+                passInputs[firstBad].focus();
+                return;
+            }
+        } else {
+            passInputs.forEach((input) => setError(input, ""));
+        }
+
+        const users = getUsers();
+        const idx = users.findIndex((u) => u && u.id === user.id);
+        if (idx < 0) return;
+        const notify = notifyInput ? notifyInput.checked : true;
+        const notifyChanged = (users[idx].recibirAlertas !== false) !== notify;
+        users[idx].recibirAlertas = notify;
+        if (wantsPasswordChange) users[idx].password = next;
+        saveUsers(users);
+        setSession(users[idx], getSession()?.recordar !== false);
+        form.reset();
+        if (notifyInput) notifyInput.checked = notify;
+
+        if (wantsPasswordChange) {
+            showToast("Contraseña actualizada. Úsala la próxima vez que ingreses");
+        } else if (notifyChanged) {
+            showToast(notify ? "Activaste las alertas de tus pedidos" : "Desactivaste las alertas de tus pedidos");
+        } else {
+            showToast("No hiciste cambios");
         }
     });
 }
@@ -4031,6 +4287,7 @@ function initAddressesPage() {
             if (distritoInput) distritoInput.value = dir.distrito || "";
             if (direccionInput) direccionInput.value = dir.direccion || "";
             if (referenciaInput) referenciaInput.value = dir.referencia === "Sin referencia adicional" ? "" : dir.referencia || "";
+            [aliasInput, distritoInput, direccionInput].forEach((i) => setAddrFieldError(i, ""));
             if (!cancelEditBtn && formSubmitBtn) {
                 cancelEditBtn = document.createElement("button");
                 cancelEditBtn.type = "button";
@@ -4199,6 +4456,29 @@ function initAddressesPage() {
         });
     }
 
+    function setAddrFieldError(input, msg) {
+        if (!input) return;
+        const card = input.closest(".shk-field-card");
+        const err = document.getElementById(`${input.id}Error`);
+        input.setAttribute("aria-invalid", msg ? "true" : "false");
+        if (card) {
+            card.classList.remove("state-error", "state-success");
+            if (msg) card.classList.add("state-error");
+        }
+        if (err) {
+            err.textContent = msg;
+            err.hidden = !msg;
+        }
+    }
+
+    [aliasInput, distritoInput, direccionInput].forEach((input) => {
+        input?.addEventListener("input", () => {
+            if (input.getAttribute("aria-invalid") === "true" && input.value.trim()) {
+                setAddrFieldError(input, "");
+            }
+        });
+    });
+
     if (newAddrForm) {
         newAddrForm.addEventListener("submit", (e) => {
             e.preventDefault();
@@ -4207,8 +4487,25 @@ function initAddressesPage() {
             const dir = direccionInput ? direccionInput.value.trim() : "";
             const ref = referenciaInput ? referenciaInput.value.trim() : "";
 
-            if (!etq || !dist || !dir) {
-                showToast("Completa alias, distrito y dirección");
+            const checks = [
+                [aliasInput, etq.length >= 2 ? "" : "Ingresa una etiqueta, por ejemplo Casa u Oficina."],
+                [distritoInput, dist.length >= 3 ? "" : "Ingresa el distrito y la ciudad."],
+                [
+                    direccionInput,
+                    !dir
+                        ? "Ingresa la dirección exacta."
+                        : dir.length < 6 || !/\d/.test(dir)
+                          ? "Incluye la calle y el número, por ejemplo Av. Grau 245."
+                          : "",
+                ],
+            ];
+            let firstInvalid = null;
+            checks.forEach(([input, msg]) => {
+                setAddrFieldError(input, msg);
+                if (msg && !firstInvalid) firstInvalid = input;
+            });
+            if (firstInvalid) {
+                firstInvalid.focus();
                 return;
             }
 
@@ -4225,7 +4522,7 @@ function initAddressesPage() {
                     target.etiqueta = etq;
                     target.distrito = dist;
                     target.direccion = dir;
-                    target.referencia = ref || "Sin referencia adicional";
+                    target.referencia = ref;
                 }
                 users[uIdx].direcciones = currentDirs;
                 saveUsers(users);
@@ -4240,7 +4537,7 @@ function initAddressesPage() {
                 etiqueta: etq,
                 direccion: dir,
                 distrito: dist,
-                referencia: ref || "Sin referencia adicional",
+                referencia: ref,
                 principal: currentDirs.length === 0,
             });
             users[uIdx].direcciones = currentDirs;
@@ -4773,7 +5070,8 @@ function initRegisterPage() {
 
     function checkName(showError) {
         const val = nameInput ? nameInput.value.trim() : "";
-        const ok = val.length >= 3;
+        const nameMsg = getPersonNameError(val);
+        const ok = !nameMsg;
         if (!val && !showError) {
             setCardState(
                 nameCard,
@@ -4794,8 +5092,7 @@ function initRegisterPage() {
         if (showError) {
             setCardState(nameCard, "state-error");
             if (nameError) {
-                nameError.textContent =
-                    "Ingresa tu nombre completo (mínimo 3 caracteres).";
+                nameError.textContent = nameMsg;
                 nameError.hidden = false;
             }
             nameInput?.setAttribute("aria-invalid", "true");
@@ -5033,8 +5330,8 @@ function initRegisterPage() {
         }
 
         setTimeout(() => {
-            const nombre = nameInput.value.trim();
-            const email = emailInput.value.trim();
+            const nombre = cleanPersonName(nameInput.value);
+            const email = emailInput.value.trim().toLowerCase();
             const password = passwordInput.value;
 
             const newUser = {
@@ -5477,6 +5774,18 @@ function initRecoverPage() {
                     typeof u.email === "string" &&
                     u.email.trim().toLowerCase() === targetEmail.toLowerCase(),
             );
+            if (idx >= 0 && users[idx].password === newPassInput.value) {
+                newPassCard?.classList.remove("state-success");
+                newPassCard?.classList.add("state-error");
+                if (newPassError) {
+                    newPassError.textContent =
+                        "Esa es tu contraseña actual. Elige una distinta.";
+                    newPassError.hidden = false;
+                }
+                newPassInput.setAttribute("aria-invalid", "true");
+                newPassInput.focus();
+                return;
+            }
             if (idx >= 0) {
                 // SIMULACIÓN SOLO FRONT: contraseña actualizada en localStorage para la demo.
                 users[idx].password = newPassInput.value;
@@ -5884,6 +6193,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initFavoritesPage();
     initAddressesPage();
     initProfilePage();
+    initConfigPage();
     initTrackingCopyButtons();
     initAdminOrdersPage();
 });

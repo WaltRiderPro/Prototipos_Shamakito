@@ -570,7 +570,7 @@
                 Registra un nuevo destino para tus compras Montessori.
               </p>
 
-              <form id="newAddressForm" class="personal-fields-grid">
+              <form id="newAddressForm" class="personal-fields-grid" novalidate>
                 <div class="shk-field-card">
                   <label class="shk-field-label" for="dirAliasInput"
                     >Etiqueta o alias</label
@@ -579,10 +579,10 @@
                     <input
                       type="text"
                       id="dirAliasInput"
-                      placeholder="Ej. Casa u Oficina"
-                      required
+                      placeholder="Ej. Casa u Oficina" maxlength="30" required aria-describedby="dirAliasInputError"
                     />
                   </div>
+                  <span id="dirAliasInputError" class="shk-error-msg" role="alert" hidden></span>
                 </div>
                 <div class="shk-field-card">
                   <label class="shk-field-label" for="dirDistritoInput"
@@ -592,10 +592,10 @@
                     <input
                       type="text"
                       id="dirDistritoInput"
-                      placeholder="Ej. Barranco, Lima"
-                      required
+                      placeholder="Ej. Barranco, Lima" maxlength="60" required aria-describedby="dirDistritoInputError"
                     />
                   </div>
+                  <span id="dirDistritoInputError" class="shk-error-msg" role="alert" hidden></span>
                 </div>
                 <div class="shk-field-card" style="grid-column: 1 / -1">
                   <label class="shk-field-label" for="dirDireccionInput"
@@ -605,10 +605,10 @@
                     <input
                       type="text"
                       id="dirDireccionInput"
-                      placeholder="Av. / Calle / Jr., número y dpto."
-                      required
+                      placeholder="Av. / Calle / Jr., número y dpto." maxlength="120" required aria-describedby="dirDireccionInputError"
                     />
                   </div>
+                  <span id="dirDireccionInputError" class="shk-error-msg" role="alert" hidden></span>
                 </div>
                 <div class="shk-field-card" style="grid-column: 1 / -1">
                   <label class="shk-field-label" for="dirReferenciaInput"
@@ -618,7 +618,7 @@
                     <input
                       type="text"
                       id="dirReferenciaInput"
-                      placeholder="Ej. Frente al parque, timbre 201"
+                      placeholder="Ej. Frente al parque, timbre 201" maxlength="120"
                     />
                   </div>
                 </div>

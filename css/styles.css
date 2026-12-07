@@ -20,7 +20,7 @@
     --border-subtle: #f5e6d6;
     --state-success: #15803d;
     --state-success-bg: #dcfce7;
-    --state-danger: #f43f00;
+    --state-danger: #b91c1c;
     --star-color: #f59e0b;
     --shadow-soft: 0 8px 24px rgba(31, 41, 55, 0.05);
     --shadow-card: 0 4px 16px rgba(180, 110, 60, 0.07);
@@ -2366,6 +2366,42 @@ button {
 .personal-field strong {
     font-family: var(--font-heading);
     font-size: 14px;
+}
+
+.personal-field > div {
+    min-width: 0;
+    flex: 1;
+}
+
+.profile-inline-edit {
+    margin-top: 4px;
+}
+
+.profile-inline-input {
+    width: 100%;
+    max-width: 320px;
+    font-family: var(--font-heading);
+    font-size: 14px;
+    padding: 8px 12px;
+    border: 1.5px solid var(--border-warm);
+    border-radius: 10px;
+    background: var(--surface-white);
+    color: var(--text-primary);
+}
+
+.profile-inline-input:focus-visible {
+    outline: none;
+    border-color: var(--action-cta);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
+}
+
+.profile-inline-input.is-invalid {
+    border-color: var(--state-danger);
+}
+
+.profile-inline-edit .shk-error-msg {
+    display: block;
+    margin-top: 6px;
 }
 
 .orders-list {
@@ -5681,4 +5717,42 @@ button.profile-nav-btn:focus-visible {
     .admin-order-actions > * {
         flex: 1 1 100%;
     }
+}
+
+/* Centro de ayuda (ayuda.html) */
+.help-sections {
+    display: grid;
+    gap: 18px;
+    padding-top: 32px;
+    padding-bottom: 56px;
+}
+
+.help-sections,
+.help-hero-inner {
+    max-width: 908px;
+}
+
+.help-sections h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.help-sections p {
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.help-sections p + p {
+    margin-top: 10px;
+}
+
+.help-sections a {
+    color: var(--action-cta);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.help-sections section {
+    scroll-margin-top: 110px;
 }

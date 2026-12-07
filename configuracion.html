@@ -328,7 +328,7 @@
               >
               <h1>Configuración</h1>
               <p>
-                Estados de validación de formulario y ajustes de tu cuenta
+                Cambia tu contraseña y elige qué avisos quieres recibir de
                 Shamakito.
               </p>
             </div>
@@ -361,10 +361,10 @@
               validado con éxito.
             </p>
             <a
-              href="design-system.html"
+              href="perfil.html#datos"
               class="btn btn-white btn-sm"
               style="margin-top: 6px"
-              >Ver Design System v2 →</a
+              >Editar mis datos →</a
             >
           </div>
         </div>
@@ -524,159 +524,6 @@
 
           <!-- Main Configuration Content -->
           <div class="profile-main">
-            <!-- Frame (2).png Showcase: Campos de formulario (4 Estados simultáneos + Campo interactivo) -->
-            <section class="personal-data-card js-validation-demo-section">
-              <div class="personal-card-top">
-                <div>
-                  <h2 style="font-size: 24px; font-weight: 700">
-                    Campos de formulario (Estados de validación)
-                  </h2>
-                  <p style="font-size: 13px; color: var(--text-secondary)">
-                    Representación exacta de la lámina Frame (2).png del Design
-                    System v2: Default, Focus, Success y Error.
-                  </p>
-                </div>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap">
-                  <button
-                    type="button"
-                    class="age-pill js-set-email-state"
-                    data-state="default"
-                  >
-                    Default
-                  </button>
-                  <button
-                    type="button"
-                    class="age-pill js-set-email-state"
-                    data-state="focus"
-                  >
-                    Focus
-                  </button>
-                  <button
-                    type="button"
-                    class="age-pill active js-set-email-state"
-                    data-state="success"
-                  >
-                    Success
-                  </button>
-                  <button
-                    type="button"
-                    class="age-pill js-set-email-state"
-                    data-state="error"
-                  >
-                    Error
-                  </button>
-                </div>
-              </div>
-
-              <!-- Interactive Live Input -->
-              <div
-                class="shk-field-card state-success js-live-email-card"
-                style="margin-bottom: 18px"
-              >
-                <small class="shk-field-state-label js-field-state-label"
-                  >Success (Interactivo en tiempo real)</small
-                >
-                <label class="shk-field-label" for="configLiveEmail"
-                  >Correo electrónico principal</label
-                >
-                <div class="shk-input-box">
-                  <input
-                    type="email"
-                    id="configLiveEmail"
-                    value="fabricio@shamakito.pe"
-                    placeholder="nombre@correo.com"
-                  />
-                  <span class="shk-valid-pill js-valid-pill"
-                    ><svg
-                      class="icon-svg"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.5"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                    <span>Correo válido</span></span
-                  >
-                </div>
-                <p class="shk-error-msg js-error-msg" style="display: none">
-                  Ingresa un correo electrónico válido.
-                </p>
-              </div>
-
-              <!-- 4 Reference States Grid from Frame (2).png -->
-              <div class="ds-swatches-grid">
-                <!-- State 1: Default -->
-                <div class="shk-field-card">
-                  <small class="shk-field-state-label">Default</small>
-                  <label class="shk-field-label">Correo electrónico</label>
-                  <div class="shk-input-box">
-                    <input type="email" value="nombre@correo.com" readonly />
-                  </div>
-                </div>
-
-                <!-- State 2: Focus -->
-                <div class="shk-field-card state-focus">
-                  <small class="shk-field-state-label">Focus</small>
-                  <label class="shk-field-label">Correo electrónico</label>
-                  <div class="shk-input-box">
-                    <input
-                      type="email"
-                      value="fabricio@shamakito.pe"
-                      readonly
-                    />
-                  </div>
-                </div>
-
-                <!-- State 3: Success -->
-                <div class="shk-field-card state-success">
-                  <small class="shk-field-state-label">Success</small>
-                  <label class="shk-field-label">Correo electrónico</label>
-                  <div class="shk-input-box">
-                    <input
-                      type="email"
-                      value="fabricio@shamakito.pe"
-                      readonly
-                    />
-                    <span class="shk-valid-pill"
-                      ><svg
-                        class="icon-svg"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      <span>Correo válido</span></span
-                    >
-                  </div>
-                </div>
-
-                <!-- State 4: Error -->
-                <div class="shk-field-card state-error">
-                  <small class="shk-field-state-label">Error</small>
-                  <label class="shk-field-label">Correo electrónico</label>
-                  <div class="shk-input-box">
-                    <input type="email" value="fabricio@correo" readonly />
-                  </div>
-                  <p class="shk-error-msg">
-                    Ingresa un correo electrónico válido.
-                  </p>
-                </div>
-              </div>
-            </section>
-
             <!-- Password & Preferences -->
             <section class="personal-data-card">
               <h2
@@ -684,24 +531,46 @@
               >
                 Seguridad y notificaciones
               </h2>
-              <form
-                class="personal-fields-grid"
-                onsubmit="
-                  showToast('Preferencias actualizadas correctamente');
-                  return false;
-                "
-              >
-                <div class="shk-field-card">
-                  <label class="shk-field-label">Contraseña actual</label>
+              <p style="font-size: 13px; color: var(--text-secondary); margin: -6px 0 16px">
+                Deja los campos de contraseña vacíos si solo quieres cambiar tus avisos.
+              </p>
+              <form id="configSecurityForm" class="personal-fields-grid" novalidate>
+                <div class="shk-field-card" style="grid-column: 1 / -1">
+                  <label class="shk-field-label" for="cfgCurrentPassword">Contraseña actual</label>
                   <div class="shk-input-box">
-                    <input type="password" value="************" />
+                    <input
+                      type="password"
+                      id="cfgCurrentPassword"
+                      autocomplete="current-password"
+                      aria-describedby="cfgCurrentPasswordError"
+                    />
                   </div>
+                  <span id="cfgCurrentPasswordError" class="shk-error-msg" role="alert" hidden></span>
                 </div>
                 <div class="shk-field-card">
-                  <label class="shk-field-label">Nueva contraseña</label>
+                  <label class="shk-field-label" for="cfgNewPassword">Nueva contraseña</label>
                   <div class="shk-input-box">
-                    <input type="password" placeholder="Mínimo 8 caracteres" />
+                    <input
+                      type="password"
+                      id="cfgNewPassword"
+                      autocomplete="new-password"
+                      placeholder="Mínimo 8 caracteres, con letras y números"
+                      aria-describedby="cfgNewPasswordError"
+                    />
                   </div>
+                  <span id="cfgNewPasswordError" class="shk-error-msg" role="alert" hidden></span>
+                </div>
+                <div class="shk-field-card">
+                  <label class="shk-field-label" for="cfgConfirmPassword">Repite la nueva contraseña</label>
+                  <div class="shk-input-box">
+                    <input
+                      type="password"
+                      id="cfgConfirmPassword"
+                      autocomplete="new-password"
+                      aria-describedby="cfgConfirmPasswordError"
+                    />
+                  </div>
+                  <span id="cfgConfirmPasswordError" class="shk-error-msg" role="alert" hidden></span>
                 </div>
                 <div
                   style="
@@ -714,8 +583,8 @@
                     padding-top: 8px;
                   "
                 >
-                  <label class="check-item">
-                    <input type="checkbox" checked />
+                  <label class="check-item" for="cfgNotifyOrders">
+                    <input type="checkbox" id="cfgNotifyOrders" checked />
                     <span
                       >Recibir alertas de seguimiento de mis pedidos y
                       guías Montessori</span
