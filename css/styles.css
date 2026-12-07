@@ -1870,7 +1870,9 @@ button {
 }
 
 .cart-item-img {
-    width: 110px;
+    display: block;
+    width: 100%;
+    max-width: 110px;
     height: 92px;
     border-radius: 14px;
     overflow: hidden;
@@ -3778,8 +3780,22 @@ main > section:nth-child(4) {
     }
 
     .cart-item-card {
-        grid-template-columns: 84px 1fr;
+        grid-template-columns: 84px minmax(0, 1fr);
         gap: 14px;
+        padding: 16px;
+    }
+
+    .cart-item-img {
+        height: 84px;
+    }
+
+    .cart-item-info {
+        min-width: 0;
+    }
+
+    .cart-item-info h3 {
+        font-size: 16px;
+        overflow-wrap: anywhere;
     }
 
     .cart-item-qty,
@@ -3831,7 +3847,7 @@ main > section:nth-child(4) {
 }
 
 .site-header.scrolled {
-    background: rgba(252, 229, 208, 0.82);
+    background: rgba(252, 229, 208, 0.97);
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     box-shadow: 0 8px 30px rgba(31, 41, 55, 0.08);

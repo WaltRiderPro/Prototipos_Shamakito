@@ -2580,18 +2580,60 @@ function initCartPage() {
             }
         } else if (remove) {
             const id = remove.getAttribute("data-id");
-            const cart = getCart().filter((i) => i.id !== id);
-            saveCart(cart);
-            renderCart();
-            showToast("Producto eliminado del carrito");
+            const product = SHAMAKITO_PRODUCTS.find((prod) => prod.id === id);
+            const name = product ? product.title : "este producto";
+            confirmCartAction({
+                title: `¿Quitar ${shkEscape(name)} del carrito?`,
+                text: "Puedes volver a agregarlo desde el catálogo cuando quieras.",
+                confirmLabel: "Sí, quitar",
+                onConfirm: () => {
+                    saveCart(getCart().filter((i) => i.id !== id));
+                    renderCart();
+                    showToast("Producto eliminado del carrito");
+                },
+            });
         }
     });
 
     if (emptyCartBtn) {
         emptyCartBtn.addEventListener("click", () => {
-            saveCart([]);
-            renderCart();
-            showToast("Carrito vaciado");
+            const cart = getCart();
+            if (cart.length === 0) return;
+            const count = cart.reduce((acc, item) => acc + item.qty, 0);
+            confirmCartAction({
+                title: "¿Vaciar el carrito?",
+                text: `Se quitarán ${count} producto${count === 1 ? "" : "s"}. Esta acción no se puede deshacer.`,
+                confirmLabel: "Sí, vaciar",
+                onConfirm: () => {
+                    saveCart([]);
+                    renderCart();
+                    showToast("Carrito vaciado");
+                },
+            });
+        });
+    }
+
+    function confirmCartAction({ title, text, confirmLabel, onConfirm }) {
+        openAccessibleModal({
+            id: "confirmCartModal",
+            titleId: "confirmCartModalTitle",
+            contentHtml: `
+                <div class="shk-modal-body">
+                    <div class="shk-modal-icon-circle shk-modal-icon-danger">${getSvgIcon("alertCircle", 24)}</div>
+                    <h2 id="confirmCartModalTitle" class="shk-modal-title">${title}</h2>
+                    <p class="shk-modal-text">${text}</p>
+                    <div class="shk-modal-actions shk-modal-actions-row">
+                        <button type="button" class="btn btn-outline js-modal-close" data-modal-initial-focus>Conservar</button>
+                        <button type="button" class="btn btn-danger-outline js-confirm-cart-action">${confirmLabel}</button>
+                    </div>
+                </div>
+            `,
+            onMount: (dialog, closeFn) => {
+                dialog.querySelector(".js-confirm-cart-action")?.addEventListener("click", () => {
+                    closeFn();
+                    onConfirm();
+                });
+            },
         });
     }
 
